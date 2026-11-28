@@ -145,3 +145,11 @@ def mock_requests_get(monkeypatch):
 
     monkeypatch.setattr(requests, "get", lambda *args, **_kwargs: mock_resp)
     return mock_resp
+
+
+@pytest.fixture(autouse=True)
+def _machine_key_engine(monkeypatch):
+    """Install the reference anchor function while the engine wheel does not export it."""
+    from .engine_reference import install
+
+    install(monkeypatch)

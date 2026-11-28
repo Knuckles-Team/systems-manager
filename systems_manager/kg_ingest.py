@@ -18,6 +18,7 @@ import socket
 from typing import Any
 
 from scion_sdk.config import setting
+from scion_sdk.machine import MachineKeyRefused, observes_machine
 from scion_sdk.ingest import (
     ChangeSet,
     Entity,
@@ -253,6 +254,29 @@ def _disk_entities(
     return entities, rels
 
 
+def _observed_machine_links(
+    host_id: str, report: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The ``observes`` link to the machine key of the report's system UUID, when it has one.
+
+    The UUID is a hardware key, never an address or a host name, and is not stored as a
+    property. A UUID the engine refuses (malformed or a placeholder) writes no link.
+    """
+    hardware = report.get("hardware")
+    uuid = report.get("system_uuid") or (
+        hardware.get("system_uuid") if isinstance(hardware, dict) else None
+    )
+    if not isinstance(uuid, str) or not uuid.strip():
+        return []
+    try:
+        link = observes_machine(host_id, "uuid", uuid)
+    except MachineKeyRefused:
+        return []
+    return [
+        {"source": link.source, "target": link.target, "relationship": link.relationship}
+    ]
+
+
 async def ingest_host_inventory(
     report: dict[str, Any],
     *,
@@ -311,5 +335,6 @@ async def ingest_host_inventory(
     entities.extend(disk_ents)
     relationships.extend(nic_rels)
     relationships.extend(disk_rels)
+    relationships.extend(_observed_machine_links(host_id, report))
 
     return await ingest_entities(entities, relationships, ingest=ingest)

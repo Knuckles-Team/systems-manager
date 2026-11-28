@@ -7,6 +7,7 @@ Served live as ``connector://resources``. Regenerate by editing the declarations
 from __future__ import annotations
 
 from scion_sdk.ingest.live_declaration import source_meta
+from scion_sdk.machine import OBSERVES_RELATION
 
 CONNECTOR = "systems-manager-mcp"
 
@@ -150,6 +151,7 @@ RESOURCES = (
         "id_prefix": "hardwarenode",
         "label": "Hardware Node",
         "name": "HardwareNode",
+        "relations": [OBSERVES_RELATION],
     },
     {
         "id_prefix": "networkinterface",

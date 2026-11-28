@@ -11,9 +11,14 @@
 # filesystem paths, user identity, and credential material.
 
 :HardwareNode a owl:Class ;
-    rdfs:subClassOf core:InfrastructureHost ;
+    rdfs:subClassOf core:Machine ;
     rdfs:label "Hardware Node" ;
     rdfs:comment "A managed physical or virtual compute boundary identified by an opaque deployment reference." .
+
+:NetworkInterface a owl:Class ;
+    rdfs:subClassOf core:NetworkInterface ;
+    rdfs:label "Network Interface" ;
+    rdfs:comment "A network interface of a HardwareNode, identified by an opaque reference." .
 
 :DiskVolume a owl:Class ;
     rdfs:subClassOf core:StorageContainer ;
