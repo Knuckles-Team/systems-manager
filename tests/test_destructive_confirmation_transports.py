@@ -200,10 +200,6 @@ async def _destructive_flow(
     kwargs: dict[str, Any] = {"timeout": CALL_TIMEOUT}
     if elicits:
         kwargs["elicitation_handler"] = _accept
-        # scion-sdk 0.14.1 rebuilds every served result in its secret-redaction
-        # middleware, which drops a modern input-required result; the elicitation
-        # round trip is therefore exercised on the legacy protocol.
-        kwargs["mode"] = "legacy"
     async with open_client(**kwargs) as client:
         if elicits:
             done = await client.call_tool(
