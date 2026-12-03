@@ -2,6 +2,9 @@
 
 from typing import Any
 
+from fastmcp import Client
+from scion_sdk.mcp.call_context import APPROVAL_META_KEY, ToolContextMiddleware
+
 #: routing group -> tool prefix
 PREFIXES = {
     "sm_system_operations": "sm_system",
@@ -35,7 +38,19 @@ class RoutedServer:
         self, name: str, arguments: Any = None, *args: Any, **kwargs: Any
     ):
         name, arguments = tool_for(name, arguments)
-        return await self._target.call_tool(name, arguments, *args, **kwargs)
+        middleware = getattr(self._target, "middleware", None)
+        if middleware is None:
+            return await self._target.call_tool(name, arguments, *args, **kwargs)
+        # A served call runs inside an MCP session, where the SDK's tool context
+        # reads the request id. Each call opens a fresh session whose request ids
+        # restart, so the per-session replay ledger starts empty; the platform
+        # door's approval reference rides along for destructive tools.
+        for layer in middleware:
+            if isinstance(layer, ToolContextMiddleware):
+                layer._ledger.clear()
+        kwargs.setdefault("meta", {APPROVAL_META_KEY: "approval:test"})
+        async with Client(self._target) as client:
+            return await client.call_tool(name, arguments, *args, **kwargs)
 
     def __getattr__(self, item: str) -> Any:
         return getattr(self._target, item)

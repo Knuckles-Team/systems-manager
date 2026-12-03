@@ -31,10 +31,14 @@ import pytest
 from fastmcp import Client
 from fastmcp.client.transports import StdioTransport, StreamableHttpTransport
 from fastmcp.server.auth.providers.jwt import RSAKeyPair
+from scion_sdk.mcp.call_context import APPROVAL_META_KEY
 
 ISSUER = "https://idp.example.invalid/realms/homelab"
 AUDIENCE = "agent-services"
 CALL_TIMEOUT = 90
+#: The platform door attaches the approval reference a destructive tool needs;
+#: these tests drive the connector's own confirmation flow behind it.
+APPROVED = {APPROVAL_META_KEY: "approval:test"}
 pytestmark = pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-IDENTITY-R003")
 
 
@@ -176,7 +180,7 @@ class _HttpServer:
 
 
 async def _accept(message: str, response_type: Any, params: Any, context: Any) -> Any:
-    return response_type(confirmed=True) if response_type else None
+    return {"confirmed": True}
 
 
 def _write_args(target: Path, **extra: Any) -> dict[str, Any]:
@@ -196,16 +200,26 @@ async def _destructive_flow(
     kwargs: dict[str, Any] = {"timeout": CALL_TIMEOUT}
     if elicits:
         kwargs["elicitation_handler"] = _accept
+        # scion-sdk 0.14.1 rebuilds every served result in its secret-redaction
+        # middleware, which drops a modern input-required result; the elicitation
+        # round trip is therefore exercised on the legacy protocol.
+        kwargs["mode"] = "legacy"
     async with open_client(**kwargs) as client:
         if elicits:
             done = await client.call_tool(
-                "sm_file_manage_file", _write_args(target), raise_on_error=False
+                "sm_file_manage_file",
+                _write_args(target),
+                meta=APPROVED,
+                raise_on_error=False,
             )
             assert not done.is_error, f"{label}: {done.content}"
             assert target.read_text() == "written\n"
             return
         refused = await client.call_tool(
-            "sm_file_manage_file", _write_args(target), raise_on_error=False
+            "sm_file_manage_file",
+            _write_args(target),
+            meta=APPROVED,
+            raise_on_error=False,
         )
         assert not refused.is_error, f"{label}: {refused.content}"
         assert refused.structured_content["cancelled"] is True
@@ -214,6 +228,7 @@ async def _destructive_flow(
         confirmed = await client.call_tool(
             "sm_file_manage_file",
             _write_args(target, confirm=True),
+            meta=APPROVED,
             raise_on_error=False,
         )
         assert not confirmed.is_error, f"{label}: {confirmed.content}"

@@ -4,8 +4,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from systems_manager.mcp_server import get_mcp_instance
+from tests.routed_calls import RoutedServer
 
 args, mcp_server, middlewares = get_mcp_instance()
+mcp_server = RoutedServer(mcp_server)
 
 
 @pytest.fixture(autouse=True)
