@@ -2494,56 +2494,28 @@ class SystemsManagerBase(ABC):
         except Exception:
             return {"success": False, "error": "Operation failed"}
 
-    def start_service(self, name: str) -> dict:
+    def _service_lifecycle(self, name: str, action: str) -> dict:
+        """Service lifecycle operations run through the OS provider layer.
+
+        CONCEPT:SM-OS.deployment.abstracted-os-provider: Abstracted OS Provider
+        One provider per platform maps start/stop/restart to its platform's
+        service tool with one return schema, and refuses unsupported actions
+        with a typed code running no command
+        (CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003).
+        """
+        from systems_manager.os_provider import get_os_provider
+
         name = self._validated_service_name(name)
-        if platform.system() == "Linux":
-            return self.run_command(["systemctl", "start", name], elevated=True)
-        elif platform.system() == "Windows":
-            return self.run_command(
-                [
-                    "powershell.exe",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-Command",
-                    f"Start-Service -Name '{name}'",
-                ],
-                elevated=True,
-            )
-        return {"success": False, "error": f"Unsupported OS: {platform.system()}"}
+        return get_os_provider().manage_service(name, action)
+
+    def start_service(self, name: str) -> dict:
+        return self._service_lifecycle(name, "start")
 
     def stop_service(self, name: str) -> dict:
-        name = self._validated_service_name(name)
-        if platform.system() == "Linux":
-            return self.run_command(["systemctl", "stop", name], elevated=True)
-        elif platform.system() == "Windows":
-            return self.run_command(
-                [
-                    "powershell.exe",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-Command",
-                    f"Stop-Service -Name '{name}' -Force",
-                ],
-                elevated=True,
-            )
-        return {"success": False, "error": f"Unsupported OS: {platform.system()}"}
+        return self._service_lifecycle(name, "stop")
 
     def restart_service(self, name: str) -> dict:
-        name = self._validated_service_name(name)
-        if platform.system() == "Linux":
-            return self.run_command(["systemctl", "restart", name], elevated=True)
-        elif platform.system() == "Windows":
-            return self.run_command(
-                [
-                    "powershell.exe",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-Command",
-                    f"Restart-Service -Name '{name}' -Force",
-                ],
-                elevated=True,
-            )
-        return {"success": False, "error": f"Unsupported OS: {platform.system()}"}
+        return self._service_lifecycle(name, "restart")
 
     def enable_service(self, name: str) -> dict:
         name = self._validated_service_name(name)

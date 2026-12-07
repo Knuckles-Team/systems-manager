@@ -13,21 +13,21 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import hashlib
 import logging
-from pathlib import Path
 import socket
+from pathlib import Path
 from typing import Any
 
 from scion_sdk.config import setting
 from scion_sdk.ingest import (
     ChangeSet,
-    Entity,
     ContractSource,
+    Entity,
     KnowledgeIngest,
     Relationship,
     current_ingest,
 )
+from scion_sdk.machine import MachineKeyRefused, observes_machine
 
 logger = logging.getLogger("systems_manager.kg")
 
@@ -77,7 +77,11 @@ _ENTITY_FIELDS = {
         }
     ),
 }
-_RELATIONSHIPS = frozenset({"hasInterface", "hasVolume"})
+_RELATIONSHIPS = frozenset({"hasInterface", "hasVolume", "observes"})
+
+#: The machine-key anchor namespace the engine owns (MEDULLA-MACHINE): an
+#: ``observes`` link targets it, so its target is not a node of this batch.
+_MACHINE_KEY_ANCHOR = "urn:machine-key:"
 
 
 def _to_entity(record: dict[str, Any]) -> Entity:
@@ -152,12 +156,17 @@ async def ingest_entities(
         relationship_source = relationship.get("source")
         relationship_target = relationship.get("target")
         kind = relationship.get("relationship")
+        target_ok = (
+            relationship_target.startswith(_MACHINE_KEY_ANCHOR)
+            if kind == "observes"
+            else relationship_target in node_ids
+        )
         if (
             not isinstance(relationship_source, str)
             or not isinstance(relationship_target, str)
             or not isinstance(kind, str)
             or relationship_source not in node_ids
-            or relationship_target not in node_ids
+            or not target_ok
             or kind not in _RELATIONSHIPS
         ):
             raise ValueError(
@@ -281,7 +290,9 @@ async def ingest_host_inventory(
 
     Host, interface, and disk identifiers are one-way opaque references. Hostnames,
     addresses, hardware addresses, usernames, and filesystem paths are not persisted.
-    Returns explicit committed node and edge counts.
+    A system UUID in the hardware telemetry links the node to the engine-owned
+    machine-key anchor (``observes``); the UUID itself is never stored as a
+    property. Returns explicit committed node and edge counts.
     """
     if not isinstance(report, dict):
         raise ValueError("Systems Manager host report must be an object")
@@ -320,5 +331,26 @@ async def ingest_host_inventory(
     entities.extend(disk_ents)
     relationships.extend(nic_rels)
     relationships.extend(disk_rels)
+
+    # The system UUID is a hardware key, never an address or a host name, so
+    # the privacy rule of this file holds: it links the node to the engine's
+    # machine-key anchor and is never stored as a property. A refused key
+    # (malformed, placeholder, empty) skips the link; the record is written.
+    # The anchor derivation lives in the engine wheel; a wheel that does not
+    # export it yet leaves the link unbuilt rather than failing the ingest.
+    system_uuid = hw_info.get("system_uuid")
+    if isinstance(system_uuid, str) and system_uuid.strip():
+        try:
+            link = observes_machine(host_id, "uuid", system_uuid)
+        except (MachineKeyRefused, AttributeError):
+            pass
+        else:
+            relationships.append(
+                {
+                    "source": link.source,
+                    "target": link.target,
+                    "relationship": "observes",
+                }
+            )
 
     return await ingest_entities(entities, relationships, ingest=ingest)

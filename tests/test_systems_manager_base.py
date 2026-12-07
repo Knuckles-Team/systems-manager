@@ -493,62 +493,88 @@ class TestSystemsManagerBase:
         assert result["success"] is True
 
     def test_start_service_linux(self, concrete_manager, monkeypatch):
-        """Test starting a service on Linux."""
+        """Linux lifecycle operations delegate to the OS provider layer."""
         monkeypatch.setattr(platform_module, "system", lambda: "Linux")
 
-        concrete_manager.run_command = Mock(return_value={"success": True})
+        provider = Mock()
+        provider.manage_service.return_value = {"success": True}
+        monkeypatch.setattr(
+            "systems_manager.os_provider.get_os_provider", lambda: provider
+        )
 
         result = concrete_manager.start_service("ssh")
         assert result["success"] is True
+        provider.manage_service.assert_called_once_with("ssh", "start")
 
     def test_start_service_windows(self, concrete_manager, monkeypatch):
-        """Test starting a service on Windows."""
+        """Windows lifecycle operations delegate to the OS provider layer."""
         monkeypatch.setattr(platform_module, "system", lambda: "Windows")
 
-        concrete_manager.run_command = Mock(return_value={"success": True})
+        provider = Mock()
+        provider.manage_service.return_value = {"success": True}
+        monkeypatch.setattr(
+            "systems_manager.os_provider.get_os_provider", lambda: provider
+        )
 
         result = concrete_manager.start_service("ssh")
         assert result["success"] is True
+        provider.manage_service.assert_called_once_with("ssh", "start")
 
     def test_stop_service_linux(self, concrete_manager, monkeypatch):
-        """Test stopping a service on Linux."""
+        """Linux lifecycle operations delegate to the OS provider layer."""
         monkeypatch.setattr(platform_module, "system", lambda: "Linux")
 
-        concrete_manager.run_command = Mock(return_value={"success": True})
+        provider = Mock()
+        provider.manage_service.return_value = {"success": True}
+        monkeypatch.setattr(
+            "systems_manager.os_provider.get_os_provider", lambda: provider
+        )
 
         result = concrete_manager.stop_service("ssh")
         assert result["success"] is True
+        provider.manage_service.assert_called_once_with("ssh", "stop")
 
     def test_stop_service_windows(self, concrete_manager, monkeypatch):
-        """Test stopping a service on Windows."""
+        """Windows lifecycle operations delegate to the OS provider layer."""
         monkeypatch.setattr(platform_module, "system", lambda: "Windows")
 
-        concrete_manager.run_command = Mock(return_value={"success": True})
+        provider = Mock()
+        provider.manage_service.return_value = {"success": True}
+        monkeypatch.setattr(
+            "systems_manager.os_provider.get_os_provider", lambda: provider
+        )
 
         result = concrete_manager.stop_service("ssh")
         assert result["success"] is True
+        provider.manage_service.assert_called_once_with("ssh", "stop")
 
     def test_restart_service_linux(self, concrete_manager, monkeypatch):
-        """Test restarting a service on Linux."""
+        """Linux lifecycle operations delegate to the OS provider layer."""
         monkeypatch.setattr(platform_module, "system", lambda: "Linux")
 
-        concrete_manager.run_command = Mock(return_value={"success": True})
-        # Add winget_bin attribute to avoid AttributeError
-        concrete_manager.winget_bin = "/usr/bin/winget"
+        provider = Mock()
+        provider.manage_service.return_value = {"success": True}
+        monkeypatch.setattr(
+            "systems_manager.os_provider.get_os_provider", lambda: provider
+        )
 
         result = concrete_manager.restart_service("ssh")
         assert result["success"] is True
+        provider.manage_service.assert_called_once_with("ssh", "restart")
 
     def test_restart_service_windows(self, concrete_manager, monkeypatch):
-        """Test restarting a service on Windows."""
+        """Windows lifecycle operations delegate to the OS provider layer."""
         monkeypatch.setattr(platform_module, "system", lambda: "Windows")
 
-        concrete_manager.run_command = Mock(return_value={"success": True})
-        # Add winget_bin attribute to avoid AttributeError
-        concrete_manager.winget_bin = "/usr/bin/winget"
+        provider = Mock()
+        provider.manage_service.return_value = {"success": True}
+        monkeypatch.setattr(
+            "systems_manager.os_provider.get_os_provider", lambda: provider
+        )
 
         result = concrete_manager.restart_service("ssh")
         assert result["success"] is True
+        provider.manage_service.assert_called_once_with("ssh", "restart")
 
     def test_enable_service_linux(self, concrete_manager, monkeypatch):
         """Test enabling a service on Linux."""

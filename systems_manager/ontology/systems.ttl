@@ -12,8 +12,14 @@
 
 :HardwareNode a owl:Class ;
     rdfs:subClassOf core:InfrastructureHost ;
+    rdfs:subClassOf core:Machine ;
     rdfs:label "Hardware Node" ;
     rdfs:comment "A managed physical or virtual compute boundary identified by an opaque deployment reference." .
+
+:NetworkInterface a owl:Class ;
+    rdfs:subClassOf core:NetworkInterface ;
+    rdfs:label "Network Interface" ;
+    rdfs:comment "A network interface of a HardwareNode, represented without addresses or hardware addresses." .
 
 :DiskVolume a owl:Class ;
     rdfs:subClassOf core:StorageContainer ;
