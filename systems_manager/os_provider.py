@@ -118,6 +118,22 @@ class OSProvider(abc.ABC):
     def stop_system_trace(self, session_name: str) -> dict[str, Any]:
         pass
 
+    @staticmethod
+    def unsupported_action(service_name: str, action: str) -> dict[str, Any]:
+        """Typed refusal of an action this platform does not map.
+
+        CONCEPT:SM-OS.deployment.abstracted-os-provider: Abstracted OS Provider
+        The refusal carries ``error_code`` ``UNSUPPORTED_ACTION`` and no
+        command runs for it (CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003).
+        """
+        return {
+            "success": False,
+            "error_code": "UNSUPPORTED_ACTION",
+            "error": f"Service action '{action}' is not supported on this platform",
+            "action": action,
+            "service": service_name,
+        }
+
 
 class LinuxProvider(OSProvider):
     """
@@ -150,13 +166,20 @@ class LinuxProvider(OSProvider):
         except Exception as e:
             return [{"error": f"Failed to list services: {e}"}]
 
+    #: The systemctl verbs this provider maps (CONN-...-R003: one schema,
+    #: typed refusal outside this set, no command for a refused action).
+    _ACTIONS = frozenset({"start", "stop", "restart", "enable", "disable"})
+
     def manage_service(self, service_name: str, action: str) -> dict[str, Any]:
+        action_key = action.lower()
+        if action_key not in self._ACTIONS:
+            return self.unsupported_action(service_name, action)
         try:
-            cmd = ["sudo", "systemctl", action, service_name]
+            cmd = ["sudo", "systemctl", action_key, service_name]
             result = subprocess.run(cmd, capture_output=True, text=True)
             return {
                 "success": result.returncode == 0,
-                "action": action,
+                "action": action_key,
                 "service": service_name,
                 "stdout": result.stdout,
                 "stderr": result.stderr,
@@ -234,22 +257,28 @@ class WindowsProvider(OSProvider):
             return [res]  # single item
         return [res]
 
+    #: The service cmdlets this provider maps to the Windows service control
+    #: manager (CONN-...-R003: one schema, typed refusal outside this set).
+    _ACTIONS = {
+        "start": "Start-Service",
+        "stop": "Stop-Service",
+        "restart": "Restart-Service",
+        "suspend": "Suspend-Service",
+        "resume": "Resume-Service",
+    }
+
     def manage_service(self, service_name: str, action: str) -> dict[str, Any]:
         # map common systemd actions to powershell
-        action_map = {
-            "start": "Start-Service",
-            "stop": "Stop-Service",
-            "restart": "Restart-Service",
-            "suspend": "Suspend-Service",
-            "resume": "Resume-Service",
-        }
-        ps_action = action_map.get(action.lower(), "Start-Service")
+        action_key = action.lower()
+        ps_action = self._ACTIONS.get(action_key)
+        if ps_action is None:
+            return self.unsupported_action(service_name, action)
         try:
             cmd = ["powershell", "-Command", f"{ps_action} -Name {service_name}"]
             result = subprocess.run(cmd, capture_output=True, text=True)
             return {
                 "success": result.returncode == 0,
-                "action": action,
+                "action": action_key,
                 "service": service_name,
                 "stdout": result.stdout,
                 "stderr": result.stderr,
@@ -314,10 +343,109 @@ class WindowsProvider(OSProvider):
             return {"success": False, "error": str(e)}
 
 
+class DarwinProvider(OSProvider):
+    """
+    macOS-specific implementation of the OSProvider.
+
+    CONCEPT:SM-OS.deployment.abstracted-os-provider: Abstracted OS Provider
+    CONCEPT:SM-OS.deployment.deep-introspection-telemetry: Deep Introspection Telemetry
+
+    Service lifecycle maps to ``launchctl`` and log read to ``log show``,
+    with the same return schema as the other providers
+    (CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003).
+    """
+
+    #: The launchctl verbs this provider maps (the lifecycle actions only).
+    _ACTIONS = frozenset({"start", "stop", "restart"})
+
+    def _service_command(self, service_name: str, action: str) -> list[str]:
+        if action == "restart":
+            # launchctl has no restart verb; kickstart -k restarts in place.
+            return ["launchctl", "kickstart", "-k", service_name]
+        return ["launchctl", action, service_name]
+
+    def list_services(self) -> list[dict[str, Any]]:
+        try:
+            cmd = ["launchctl", "list"]
+            result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            services = []
+            for line in result.stdout.splitlines()[1:]:  # skip the header
+                parts = line.split("\t")
+                if len(parts) >= 3:
+                    services.append(
+                        {
+                            "name": parts[2],
+                            "state": parts[1] if parts[1] != "-" else "unknown",
+                            "pid": parts[0] if parts[0] != "-" else None,
+                        }
+                    )
+            return services
+        except Exception as e:
+            return [{"error": f"Failed to list services: {e}"}]
+
+    def manage_service(self, service_name: str, action: str) -> dict[str, Any]:
+        action_key = action.lower()
+        if action_key not in self._ACTIONS:
+            return self.unsupported_action(service_name, action)
+        try:
+            cmd = self._service_command(service_name, action_key)
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            return {
+                "success": result.returncode == 0,
+                "action": action_key,
+                "service": service_name,
+                "stdout": result.stdout,
+                "stderr": result.stderr,
+            }
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def list_kernel_modules(self) -> list[dict[str, Any]]:
+        try:
+            cmd = ["kextstat"]
+            result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            modules = []
+            for line in result.stdout.splitlines():
+                parts = line.split()
+                # kextstat rows: index refs address size wired name (version) ...
+                if len(parts) >= 6 and parts[0].isdigit():
+                    modules.append({"name": parts[5], "size": parts[3]})
+            return modules
+        except Exception as e:
+            return [{"error": f"Failed to list kernel extensions: {e}"}]
+
+    def query_system_logs(self, limit: int = 50) -> list[dict[str, Any]]:
+        try:
+            cmd = ["log", "show", "--style", "json", "--last", "15m"]
+            result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            entries = json.loads(result.stdout) if result.stdout.strip() else []
+            if isinstance(entries, dict):
+                entries = [entries]
+            if not isinstance(entries, list):
+                return []
+            return entries[-limit:]
+        except Exception as e:
+            return [{"error": f"Failed to query system logs: {e}"}]
+
+    def start_system_trace(self, session_name: str) -> dict[str, Any]:
+        return {
+            "success": False,
+            "error": "System tracing (DTrace) requires manual tool execution on macOS currently.",
+        }
+
+    def stop_system_trace(self, session_name: str) -> dict[str, Any]:
+        return {
+            "success": False,
+            "error": "System tracing (DTrace) requires manual tool execution on macOS currently.",
+        }
+
+
 def get_os_provider() -> OSProvider:
     system = platform.system().lower()
     if system == "windows":
         return WindowsProvider()
     if system == "linux":
         return LinuxProvider()
+    if system == "darwin":
+        return DarwinProvider()
     raise RuntimeError("Unsupported operating-system provider")

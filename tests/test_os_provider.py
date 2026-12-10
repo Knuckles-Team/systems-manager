@@ -5,6 +5,7 @@ import psutil
 import pytest
 
 from systems_manager.os_provider import (
+    DarwinProvider,
     LinuxProvider,
     WindowsProvider,
     get_os_provider,
@@ -421,8 +422,7 @@ def test_get_os_provider():
         assert isinstance(get_os_provider(), LinuxProvider)
 
     with patch("platform.system", return_value="Darwin"):
-        with pytest.raises(RuntimeError, match="Unsupported"):
-            get_os_provider()
+        assert isinstance(get_os_provider(), DarwinProvider)
 
     with patch("platform.system", return_value="UnknownOS"):
         with pytest.raises(RuntimeError, match="Unsupported"):
