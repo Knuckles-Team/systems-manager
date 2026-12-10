@@ -9,6 +9,7 @@ The engine and arbora list a connector's tools and ingest under its fleet name. 
 ## Delivery mapping
 
 Component: systems-manager connector
+Part: conn.infra.systems-manager — systems-manager
 
 Code: ../../systems_manager/__init__.py
 

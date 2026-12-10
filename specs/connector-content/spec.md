@@ -9,6 +9,7 @@ The `systems-manager-mcp` server serves its packaged skills, prompts and ontolog
 ## Delivery mapping
 
 Component: systems-manager connector
+Part: conn.infra.systems-manager — systems-manager
 
 Code: ../../systems_manager/__init__.py
 
