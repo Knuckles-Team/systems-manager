@@ -179,7 +179,7 @@ class _HttpServer:
         print(f"--- server stderr ---\n{self._read_log()[-6000:]}")
 
 
-async def _accept(message: str, response_type: Any, params: Any, context: Any) -> Any:
+async def _accept(message: str, _response_type: Any, params: Any, context: Any) -> Any:
     return {"confirmed": True}
 
 
