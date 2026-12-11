@@ -11,7 +11,7 @@
 # filesystem paths, user identity, and credential material.
 
 :HardwareNode a owl:Class ;
-    rdfs:subClassOf core:InfrastructureHost ;
+    rdfs:subClassOf core:Machine ;
     rdfs:label "Hardware Node" ;
     rdfs:comment "A managed physical or virtual compute boundary identified by an opaque deployment reference." .
 
@@ -157,7 +157,6 @@
 
 # ontology-codemod R3
 <https://knuckles-team.github.io/ontology/connector/host-systems#DiskVolume> rdfs:subClassOf <https://knuckles-team.github.io/ontology/infrastructure#Volume> .
-<https://knuckles-team.github.io/ontology/connector/host-systems#NetworkInterface> rdfs:subClassOf <https://knuckles-team.github.io/ontology/infrastructure#NetworkInterface> .
-<https://knuckles-team.github.io/ontology/connector/host-systems#HardwareNode> rdfs:subClassOf <https://knuckles-team.github.io/ontology/infrastructure#Host> .
+<https://knuckles-team.github.io/ontology/connector/host-systems#NetworkInterface> rdfs:subClassOf <https://knuckles-team.github.io/ontology/core#NetworkInterface> .
 <https://knuckles-team.github.io/ontology/connector/host-systems#SystemService> rdfs:subClassOf <https://knuckles-team.github.io/ontology/infrastructure#Service> .
 <https://knuckles-team.github.io/ontology/connector/host-systems#SoftwarePackage> rdfs:subClassOf <https://knuckles-team.github.io/ontology/core#SoftwareComponent> .
