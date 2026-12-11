@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from rdflib import Graph, URIRef
-from rdflib.namespace import Namespace, RDF, RDFS
+from rdflib.namespace import RDF, RDFS, Namespace
 
 OWL = Namespace("http://www.w3.org/2002/07/owl#")
 
