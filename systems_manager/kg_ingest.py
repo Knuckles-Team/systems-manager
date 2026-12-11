@@ -13,17 +13,16 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import hashlib
 import logging
-from pathlib import Path
 import socket
+from pathlib import Path
 from typing import Any
 
 from scion_sdk.config import setting
 from scion_sdk.ingest import (
     ChangeSet,
-    Entity,
     ContractSource,
+    Entity,
     KnowledgeIngest,
     Relationship,
     current_ingest,
