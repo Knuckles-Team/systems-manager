@@ -22,6 +22,7 @@ async def _allowed(_context):
 
 
 @pytest.mark.asyncio
+@pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-IDENTITY-R004")
 async def test_manage_file_actions_match_the_manager_and_denial_is_explained(
     monkeypatch,
 ):

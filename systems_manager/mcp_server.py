@@ -284,6 +284,7 @@ def _classify_tool(name: str, arguments: dict[str, Any]) -> str:
         "list_services",
         "list_kernel_modules",
         "query_system_logs",
+        "workspace_read",
     }:
         return "sensitive-read"
     if name in {"start_system_trace", "stop_system_trace"}:
@@ -484,6 +485,7 @@ _ALL_CLASSIFIED_TOOLS = frozenset(
         "sm_agent_scheduler_operations",
         "sm_agent_watchdog_operations",
         "systems_ingest_host",
+        "workspace_read",
         *_SPLIT_TOOLS,
         *_SERVICE_TOOLS,
         # Meristem intent verbs: find/ask read; act routes governed writes.
@@ -560,6 +562,31 @@ def register_misc_tools(mcp: FastMCP) -> None:
             },
             "transport_boundary": dict(_SERVER_BOUNDARY_STATUS),
         }
+
+
+def register_workspace_tools(mcp: FastMCP) -> None:
+    """Register the SDK workspace reader when a workspace root is configured.
+
+    CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004: the config key
+    ``SYSTEMS_MANAGER_WORKSPACE_ROOT`` has no default; when it is missing the
+    registration is skipped and no workspace tool is served. The reader is the
+    SDK's: its per-file refusals and its traversal refusal are reused as is,
+    and the request's ``root_authority`` must name this connector.
+    """
+    root = (setting("SYSTEMS_MANAGER_WORKSPACE_ROOT", "") or "").strip()
+    if not root:
+        return
+    from pathlib import Path
+
+    from scion_sdk.adapters.workspace_reader import (
+        WorkspaceReader,
+        register_workspace_tool,
+    )
+
+    register_workspace_tool(
+        mcp,
+        WorkspaceReader(root=Path(root), authority="systems-manager"),
+    )
 
 
 def get_mcp_instance() -> tuple[argparse.Namespace, FastMCP, list[Any]]:
@@ -2873,6 +2900,13 @@ def register_connector_tools(context: RegistrationContext) -> None:
                 "error": "Graph ingestion failed",
             }
         return {"target": "local", "success": True, "ingested": result}
+
+    # The workspace reader registers only when a root is configured
+    # (CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004); its name is classified
+    # above so a configured root never refuses startup. The WORKSPACETOOL
+    # toggle follows the repo's registrar convention.
+    if bool(setting("WORKSPACETOOL", True)):
+        register_workspace_tools(mcp)
 
     # Fail closed: any registered tool without a policy class refuses startup.
     assert_tools_classified(mcp, _ALL_CLASSIFIED_TOOLS)
