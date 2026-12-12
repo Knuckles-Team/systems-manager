@@ -14,3 +14,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T008 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R006.2 Wiring.
 - [ ] T009 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R006.3 Hot-path proof: the pack roll-up reaches the core.
 - [x] T010 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R007 Serve the scion-sdk 0.16 line: move the pin, relock, and bind the test.
+- [ ] T011 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R008 Fire the held re-pin when medulla 3.3.6 lands on PyPI: re-lock within the declared ranges (no source change), commit the re-locked `uv.lock`, and add `tests/test_dependency_repin.py::test_lock_records_the_released_versions` (planned); the row refuses the re-pin until the trigger release exists.
