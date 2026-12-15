@@ -16,3 +16,5 @@ This repository has no local spec yet.
 
 - [Connector identity](connector-identity/spec.md) — the connector's fleet name and identity bindings.
 - [Connector content](connector-content/spec.md) — packaged skills, prompts and ontology served by the connector.
+
+- [CONN-SYSTEMS-MANAGER-LOCAL-CONTROL — Local screen and input control](local-control/spec.md)
