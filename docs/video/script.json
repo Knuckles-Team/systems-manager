@@ -1,0 +1,37 @@
+{
+  "topic": "systems-manager — the connector serves its packaged content",
+  "voice": "af_heart",
+  "speed": 165,
+  "sentences": [
+    {
+      "beat": "hook",
+      "source": "README.md",
+      "text": "The default MCP_TOOL_MODE=intent exposes the small intent-verb surface."
+    },
+    {
+      "beat": "framing",
+      "source": "README.md",
+      "text": "systems-manager serves its domain over MCP as an agent-connector-sdk connector."
+    },
+    {
+      "beat": "tools",
+      "source": "README.md",
+      "text": "Network MCP listeners require configured authentication."
+    },
+    {
+      "beat": "tools",
+      "source": "README.md",
+      "text": "Agent OS administration, and governed host telemetry ingestion."
+    },
+    {
+      "beat": "tools",
+      "source": "README.md",
+      "text": "Host operations run inside the service's local operating-system boundary."
+    },
+    {
+      "beat": "tools",
+      "source": "README.md",
+      "text": "Persist only opaque, non-personal references."
+    }
+  ]
+}
