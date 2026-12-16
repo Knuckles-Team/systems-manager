@@ -119,3 +119,5 @@ The systems-manager connector's served record classes join with the classes othe
 - OWL: :SystemService rdfs:subClassOf core:ConfigurationItem.
 - SHACL: every served system service resolves to its declared core:ConfigurationItem parent.
 - UQL: SELECT ?x WHERE { ?x a systems:SystemService }.
+
+Cross-repo ID: PIPE-PAGES-R071 (pipelines' video hosting rule — the release-asset publication of CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R011; it resolves against pipelines' main when its hosting PR merges).
