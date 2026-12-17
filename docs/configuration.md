@@ -77,6 +77,20 @@ pre-authorized, least-privilege service account or use an external elevation
 broker. Secret-bearing SSH key generation likewise requires an external secret
 broker; never pass a plaintext passphrase as a tool argument.
 
+## Out-of-band BMC health reads
+
+BMC health reads consume one runtime secret projection from `SYSTEMS_MANAGER_BMC_CREDENTIALS`. AgentConfig resolves the checked `env://` or secret reference before start; the provider accepts exactly a JSON object with `host`, `user` and `password`, and fails closed on anything else. No secret-store vendor, secret path, token or credential value is embedded in this package.
+
+## Host telemetry ingestion
+
+`sm_system_ingest_host` reads local typed telemetry and submits an allowlisted projection through the governed native ingestion boundary. It emits only:
+
+- `HardwareNode`, `NetworkInterface` and `DiskVolume` nodes;
+- `hasInterface` and `hasVolume` relationships;
+- HMAC-SHA-256 opaque identifiers derived with the deployment-owned `SYSTEMS_MANAGER_PSEUDONYMIZATION_KEY`.
+
+Hostnames, network addresses, hardware addresses, usernames, local paths, credentials and arbitrary extra fields are rejected or excluded. Missing graph authority, invalid content and unavailable ingestion fail explicitly; they are not silent no-ops.
+
 ## TLS trust
 
 Certificate verification is required. Define private trust in the shared AgentConfig
