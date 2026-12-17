@@ -1,4 +1,4 @@
-"""Every hand-written tool states its effect (CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R013)."""
+"""Every hand-written tool states its effect (CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R017)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 import pytest
 from scion_sdk.mcp.declared_effects import declared_effects
 
-pytestmark = pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R013")
+pytestmark = pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R017")
 
 PACKAGE = "systems_manager"
 
