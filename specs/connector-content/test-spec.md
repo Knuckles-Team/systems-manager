@@ -9,6 +9,9 @@ Governing spec: [spec.md](spec.md).
 | T-003 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003` | `systems_manager/mcp_server.py::sm_service_operations` | Test: `tests/test_service_parity_served.py::test_service_lifecycle_parity_by_platform` (L3) with a recorded command runner per platform. |
 | T-004 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004` | `tests/test_workspace_tool_served.py::test_tool_reads_root_and_refuses_traversal` (planned) | Test: `tests/test_workspace_tool_served.py::test_tool_reads_root_and_refuses_traversal` (L3). |
 | T-005 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005` | `tests/test_ontology_extends_core.py::test_pack_declares_no_core_term` | The served Turtle declares none of the listed core terms. |
+| T-006 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010` | `tests/test_agent_rows.py` | The prompt `systems-manager-host-administrator` has exactly one row and the row names only tools the prompt holds. |
+| T-007 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R011` | `tests/test_agent_rows.py` | The prompt `systems-manager-host-observer` has exactly one row and the row names only tools the prompt holds. |
+| T-008 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R012` | `tests/test_agent_rows.py` | The prompt `systems-manager-operator` has exactly one row and the row names only tools the prompt holds. |
 
 ## Negative and boundary cases
 

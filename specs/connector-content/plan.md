@@ -197,6 +197,9 @@ None. The constitution check passed.
 - `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003`: an MCP client calls `sm_service_operations` (systems_manager/mcp_server.py:752), which calls `manage_service` and `query_system_logs` of `systems_manager/os_provider.py` (systems_manager/os_provider.py:102).
 - `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004`: process start runs `systems_manager/mcp_server.py`, which calls `register_workspace_tool(server, WorkspaceReader(root=..))` when `SYSTEMS_MANAGER_WORKSPACE_ROOT` is set.
 - `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005`: the ontology loader reads `systems_manager/ontology/` at server start; the engine imports the served pack and finds no redeclared core term.
+- `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010`: MCP `prompts/list` -> `systems_manager/prompts/systems-manager-host-administrator.json` served by the SDK from the package.
+- `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R011`: MCP `prompts/list` -> `systems_manager/prompts/systems-manager-host-observer.json` served by the SDK from the package.
+- `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R012`: MCP `prompts/list` -> `systems_manager/prompts/systems-manager-operator.json` served by the SDK from the package.
 
 ## Cross-repo seams
 

@@ -16,3 +16,6 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [x] T010 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R007 Run on the scion-sdk the connector declares: bind the installed-version test.
 - [ ] T011 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R008 Fire the held re-pin when medulla 3.3.6 lands on PyPI: re-lock within the declared ranges (no source change), commit the re-locked `uv.lock`, and add `tests/test_dependency_repin.py::test_lock_records_the_released_versions` (planned); the row refuses the re-pin until the trigger release exists.
 - [ ] T012 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R009 Serve the surface through the package aggregator: keep the declaration module as the re-export, keep the served surface byte-identical and bind the differential test.
+- [ ] T013 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010 Host administrator agent.
+- [ ] T014 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R011 Host observer agent.
+- [ ] T015 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R012 Systems manager operator agent.
