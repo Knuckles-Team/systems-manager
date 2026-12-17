@@ -18,14 +18,14 @@
     "kind": "business-role",
     "business_role": "host observer",
     "tools": [
-      "capture_system_snapshot",
-      "get_management_capabilities",
-      "get_network_connections",
-      "get_process_details",
-      "health_check",
-      "list_kernel_modules",
+      "sm_system_capture_system_snapshot",
+      "sm_system_get_management_capabilities",
+      "sm_network_get_network_connections",
+      "sm_process_get_process_details",
+      "sm_system_health_check",
+      "sm_system_list_kernel_modules",
       "sm_service_list_services",
-      "query_system_logs",
+      "sm_logs_query_system_logs",
       "sm_disk_get_disk_space_report",
       "sm_disk_get_disk_usage",
       "sm_disk_list_disks",
@@ -52,9 +52,9 @@
       "sm_system_system_health_check",
       "sm_user_list_groups",
       "sm_user_list_users",
-      "start_system_trace",
-      "stop_system_trace",
-      "systems_ingest_host"
+      "sm_trace_start_system_trace",
+      "sm_trace_stop_system_trace",
+      "sm_system_ingest_host"
     ],
     "skills": [
       "sm-host-inspection",
@@ -73,8 +73,8 @@
     },
     "guardrails": {
       "approval_required": [
-        "start_system_trace",
-        "stop_system_trace"
+        "sm_trace_start_system_trace",
+        "sm_trace_stop_system_trace"
       ],
       "never": [
         "Call a tool that changes a host, a file, a service or a firewall.",

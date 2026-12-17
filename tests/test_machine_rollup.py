@@ -2,7 +2,7 @@
 
 The host-telemetry classes roll up to the medulla core classes, the pack
 declares and writes the ``observes`` link to the engine-owned machine-key
-anchor, and the production caller (the ``systems_ingest_host`` MCP tool) feeds
+anchor, and the production caller (the ``sm_system_ingest_host`` MCP tool) feeds
 the ingest function that builds it. The pack never imports the core ontology.
 """
 
@@ -322,7 +322,7 @@ async def test_roll_up_is_wired_into_the_pack_and_ingest() -> None:
         ),
         patch("systems_manager.kg_ingest.ingest_host_inventory", ingest_host),
     ):
-        res = await mcp_server.call_tool("systems_ingest_host", arguments={})
+        res = await mcp_server.call_tool("sm_system_ingest_host", arguments={})
 
     data = json.loads(res.content[0].text)
     assert data == {

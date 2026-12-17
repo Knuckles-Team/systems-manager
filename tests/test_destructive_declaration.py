@@ -27,8 +27,8 @@ MUTATING = (
         "sm_cron_remove_cron_job",
         "sm_firewall_add_firewall_rule",
         "sm_firewall_remove_firewall_rule",
-        "start_system_trace",
-        "stop_system_trace",
+        "sm_trace_start_system_trace",
+        "sm_trace_stop_system_trace",
     ]
     + [f"sm_advanced_{a}" for a in _ADVANCED]
 )

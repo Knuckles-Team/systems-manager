@@ -191,7 +191,7 @@ def test_registered_policy_is_complete():
         "sm_system_update",
         "sm_file_manage_file",
         "sm_firewall_add_firewall_rule",
-        "systems_ingest_host",
+        "sm_system_ingest_host",
     } <= decorated_tools
 
 
@@ -208,7 +208,7 @@ async def test_capability_report_discloses_status_not_paths(monkeypatch, tmp_pat
     tool = next(
         component
         for component in mcp._local_provider._components.values()
-        if component.name == "get_management_capabilities"
+        if component.name == "sm_system_get_management_capabilities"
     )
     with patch.object(server, "detect_and_create_manager", return_value=Mock()):
         result = await tool.fn()

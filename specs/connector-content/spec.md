@@ -37,7 +37,7 @@ The fleet operator and the engine rely on this behaviour of `systems-manager`: S
 
 ### User Story 3 - Prove service lifecycle parity across Linux, Windows and macOS (Priority: P1)
 
-The fleet operator and the engine rely on this behaviour of `systems-manager`: Caller: `tools/call` → `systems_manager/mcp_server.py::sm_service_operations` → `systems_manager/os_provider.py::manage_service` and `query_system_logs`. It is proven independently of the other stories.
+The fleet operator and the engine rely on this behaviour of `systems-manager`: Caller: `tools/call` → `systems_manager/mcp_server.py::sm_service_operations` → `systems_manager/os_provider.py::manage_service` and `sm_logs_query_system_logs`. It is proven independently of the other stories.
 
 **Acceptance Scenarios**:
 

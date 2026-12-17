@@ -27,7 +27,7 @@ def register_os_provider_tools(mcp: FastMCP):
         },
         tags={"system", "observability"},
     )
-    async def get_process_details(
+    async def sm_process_get_process_details(
         pid: int | None = Field(
             default=None,
             description="Optional PID to get details for. If empty, lists all processes.",
@@ -63,7 +63,7 @@ def register_os_provider_tools(mcp: FastMCP):
         },
         tags={"system", "observability", "network"},
     )
-    async def get_network_connections(
+    async def sm_network_get_network_connections(
         ctx: Context | None = Field(description="MCP context", default=None),
     ) -> dict:
         """
@@ -90,7 +90,7 @@ def register_os_provider_tools(mcp: FastMCP):
         },
         tags={"system", "observability"},
     )
-    async def capture_system_snapshot(
+    async def sm_system_capture_system_snapshot(
         ctx: Context | None = Field(description="MCP context", default=None),
     ) -> dict:
         """
@@ -117,7 +117,7 @@ def register_os_provider_tools(mcp: FastMCP):
         },
         tags={"system", "drivers"},
     )
-    async def list_kernel_modules(
+    async def sm_system_list_kernel_modules(
         ctx: Context | None = Field(description="MCP context", default=None),
     ) -> dict:
         """
@@ -146,7 +146,7 @@ def register_os_provider_tools(mcp: FastMCP):
         },
         tags={"system", "logs"},
     )
-    async def query_system_logs(
+    async def sm_logs_query_system_logs(
         limit: int = Field(default=50, description="Max number of events to fetch"),
         ctx: Context | None = Field(description="MCP context", default=None),
     ) -> dict:
@@ -176,7 +176,7 @@ def register_os_provider_tools(mcp: FastMCP):
         },
         tags={"system", "tracing"},
     )
-    async def start_system_trace(
+    async def sm_trace_start_system_trace(
         session_name: str = Field(description="Name of the trace session"),
         confirm: bool = Field(
             default=False,
@@ -221,7 +221,7 @@ def register_os_provider_tools(mcp: FastMCP):
         },
         tags={"system", "tracing"},
     )
-    async def stop_system_trace(
+    async def sm_trace_stop_system_trace(
         session_name: str = Field(description="Name of the trace session"),
         confirm: bool = Field(
             default=False,

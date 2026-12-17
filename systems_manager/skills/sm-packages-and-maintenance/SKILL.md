@@ -15,7 +15,7 @@ Package and maintenance work. Search and read first; every install, clean or reb
 2. Check what is already present with `sm_system_list_installed_packages` and `sm_system_list_upgradable_packages`, and verify the package is not installed at the wanted version.
 3. Apply one change with `sm_system_install_applications`, `sm_system_install_local_package` or `sm_system_update`, passing `confirm=true`, and verify the tool returns a success status.
 4. Reclaim space only on request with `sm_system_clean_package_cache` or `sm_system_clean_temp_files`, and verify the reported freed space.
-5. Reboot with `sm_system_reboot` only after explicit confirmation, and verify the host answers `health_check` after it returns.
+5. Reboot with `sm_system_reboot` only after explicit confirmation, and verify the host answers `sm_system_health_check` after it returns.
 
 ## Failure recovery
 

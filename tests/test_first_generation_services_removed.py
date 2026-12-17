@@ -33,3 +33,7 @@ def test_no_prompt_or_contract_names_a_first_generation_service_tool() -> None:
     for prompt in sorted((PACKAGE / "prompts").glob("*.json")):
         text += json.dumps(json.loads(prompt.read_text(encoding="utf-8")))
     assert [name for name in FIRST_GENERATION if f'"{name}"' in text] == []
+
+
+def test_every_served_tool_is_in_the_sm_naming_generation() -> None:
+    assert sorted(name for name in _served() if not name.startswith("sm_")) == []

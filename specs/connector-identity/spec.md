@@ -37,7 +37,7 @@ The fleet operator and the engine rely on this behaviour of `systems-manager`: T
 
 ### User Story 3 - Mutations refuse cleanly and accept `confirm=true` (Priority: P1)
 
-The fleet operator and the engine rely on this behaviour of `systems-manager`: Every mutating tool (`sm_system_operations`, `sm_service_operations`, `sm_process_operations`, `sm_file_operations` `manage_file`, `sm_cron_operations`, `sm_firewall_operations`, `sm_advanced_operations`, `manage_service`, `start_system_trace`, `stop_system_trace`) takes `confirm`, in addition to administrator policy, and decides through the SDK `ctx_confirm_destructive`. It is proven independently of the other stories.
+The fleet operator and the engine rely on this behaviour of `systems-manager`: Every mutating tool (`sm_system_operations`, `sm_service_operations`, `sm_process_operations`, `sm_file_operations` `manage_file`, `sm_cron_operations`, `sm_firewall_operations`, `sm_advanced_operations`, `manage_service`, `sm_trace_start_system_trace`, `sm_trace_stop_system_trace`) takes `confirm`, in addition to administrator policy, and decides through the SDK `ctx_confirm_destructive`. It is proven independently of the other stories.
 
 **Acceptance Scenarios**:
 

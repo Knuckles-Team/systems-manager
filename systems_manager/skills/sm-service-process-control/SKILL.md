@@ -24,7 +24,7 @@ Service and process control. Read status first, change one service at a time, re
 | `sm_service_get_service_status` reports the unit is unknown | The service name is wrong for this host | List names with `sm_service_list_services` and use the exact one returned |
 | `sm_process_kill_process` is rejected | `confirm=true` was not supplied | Obtain the requester's confirmation and pass `confirm=true` |
 | A restart is denied by policy | Host mutation is not enabled for this deployment | Report the denial and stop, because a policy denial is final |
-| The service returns to failed after a restart | The underlying fault is not fixed | Read `query_system_logs` for the unit and report the error to the requester |
+| The service returns to failed after a restart | The underlying fault is not fixed | Read `sm_logs_query_system_logs` for the unit and report the error to the requester |
 
 ## Services
 
@@ -40,8 +40,8 @@ Service and process control. Read status first, change one service at a time, re
 
 - `sm_process_list_processes`: list processes
 - `sm_process_get_process_info`: read one process
-- `get_process_details`: detailed process view
-- `get_network_connections`: sockets and connections
+- `sm_process_get_process_details`: detailed process view
+- `sm_network_get_network_connections`: sockets and connections
 - `sm_process_kill_process`: kill a process
 
 ## Rules

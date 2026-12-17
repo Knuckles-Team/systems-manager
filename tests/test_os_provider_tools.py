@@ -32,7 +32,7 @@ async def test_get_process_details():
         mock_get.return_value = provider
         provider.get_process_details.return_value = [{"pid": 123}]
 
-        res = await mcp_server.call_tool("get_process_details", arguments={"pid": 123})
+        res = await mcp_server.call_tool("sm_process_get_process_details", arguments={"pid": 123})
         data = parse_mcp_result(res)
         assert data["success"] is True
         assert data["processes"] == [{"pid": 123}]
@@ -46,7 +46,7 @@ async def test_get_process_details_exception():
         mock_get.return_value = provider
         provider.get_process_details.side_effect = Exception("failed")
 
-        res = await mcp_server.call_tool("get_process_details", arguments={"pid": 123})
+        res = await mcp_server.call_tool("sm_process_get_process_details", arguments={"pid": 123})
         data = parse_mcp_result(res)
         assert data["success"] is False
         assert "failed" in data["error"]
@@ -59,7 +59,7 @@ async def test_get_network_connections():
         mock_get.return_value = provider
         provider.get_network_connections.return_value = [{"laddr": "127.0.0.1"}]
 
-        res = await mcp_server.call_tool("get_network_connections")
+        res = await mcp_server.call_tool("sm_network_get_network_connections")
         data = parse_mcp_result(res)
         assert data["success"] is True
         assert data["connections"] == [{"laddr": "127.0.0.1"}]
@@ -72,7 +72,7 @@ async def test_get_network_connections_exception():
         provider = MagicMock()
         mock_get.return_value = provider
         provider.get_network_connections.side_effect = Exception("error")
-        res = await mcp_server.call_tool("get_network_connections")
+        res = await mcp_server.call_tool("sm_network_get_network_connections")
         data = parse_mcp_result(res)
         assert data["success"] is False
         assert "error" in data
@@ -85,7 +85,7 @@ async def test_capture_system_snapshot():
         mock_get.return_value = provider
         provider.capture_system_snapshot.return_value = {"cpu": 10}
 
-        res = await mcp_server.call_tool("capture_system_snapshot")
+        res = await mcp_server.call_tool("sm_system_capture_system_snapshot")
         data = parse_mcp_result(res)
         assert data["success"] is True
         assert data["snapshot"] == {"cpu": 10}
@@ -97,7 +97,7 @@ async def test_capture_system_snapshot_exception():
         provider = MagicMock()
         mock_get.return_value = provider
         provider.capture_system_snapshot.side_effect = Exception("error")
-        res = await mcp_server.call_tool("capture_system_snapshot")
+        res = await mcp_server.call_tool("sm_system_capture_system_snapshot")
         data = parse_mcp_result(res)
         assert data["success"] is False
         assert "error" in data
@@ -110,7 +110,7 @@ async def test_list_kernel_modules():
         mock_get.return_value = provider
         provider.list_kernel_modules.return_value = [{"name": "mod"}]
 
-        res = await mcp_server.call_tool("list_kernel_modules")
+        res = await mcp_server.call_tool("sm_system_list_kernel_modules")
         data = parse_mcp_result(res)
         assert data["success"] is True
         assert data["modules"] == [{"name": "mod"}]
@@ -122,7 +122,7 @@ async def test_list_kernel_modules_exception():
         provider = MagicMock()
         mock_get.return_value = provider
         provider.list_kernel_modules.side_effect = Exception("error")
-        res = await mcp_server.call_tool("list_kernel_modules")
+        res = await mcp_server.call_tool("sm_system_list_kernel_modules")
         data = parse_mcp_result(res)
         assert data["success"] is False
         assert "error" in data
@@ -135,7 +135,7 @@ async def test_query_system_logs():
         mock_get.return_value = provider
         provider.query_system_logs.return_value = ["log1"]
 
-        res = await mcp_server.call_tool("query_system_logs", arguments={"limit": 10})
+        res = await mcp_server.call_tool("sm_logs_query_system_logs", arguments={"limit": 10})
         data = parse_mcp_result(res)
         assert data["success"] is True
         assert data["logs"] == ["log1"]
@@ -148,7 +148,7 @@ async def test_query_system_logs_exception():
         provider = MagicMock()
         mock_get.return_value = provider
         provider.query_system_logs.side_effect = Exception("error")
-        res = await mcp_server.call_tool("query_system_logs")
+        res = await mcp_server.call_tool("sm_logs_query_system_logs")
         data = parse_mcp_result(res)
         assert data["success"] is False
         assert "error" in data
@@ -170,7 +170,7 @@ async def test_system_trace():
 
         # start
         res = await mcp_server.call_tool(
-            "start_system_trace", arguments={"session_name": "test_session"}
+            "sm_trace_start_system_trace", arguments={"session_name": "test_session"}
         )
         data = parse_mcp_result(res)
         assert data["success"] is True
@@ -179,7 +179,7 @@ async def test_system_trace():
 
         # stop
         res2 = await mcp_server.call_tool(
-            "stop_system_trace", arguments={"session_name": "test_session"}
+            "sm_trace_stop_system_trace", arguments={"session_name": "test_session"}
         )
         data2 = parse_mcp_result(res2)
         assert data2["success"] is True
@@ -191,7 +191,7 @@ async def test_system_trace():
 async def test_start_system_trace_cancelled():
     with patch("scion_sdk.mcp.destructive.ctx_confirm_destructive", return_value=False):
         res = await mcp_server.call_tool(
-            "start_system_trace", arguments={"session_name": "test"}
+            "sm_trace_start_system_trace", arguments={"session_name": "test"}
         )
         data = parse_mcp_result(res)
         assert data["success"] is False
@@ -213,13 +213,13 @@ async def test_system_trace_exception():
         provider.stop_system_trace.side_effect = Exception("error")
 
         res1 = await mcp_server.call_tool(
-            "start_system_trace", arguments={"session_name": "test"}
+            "sm_trace_start_system_trace", arguments={"session_name": "test"}
         )
         data1 = parse_mcp_result(res1)
         assert data1["success"] is False
 
         res2 = await mcp_server.call_tool(
-            "stop_system_trace", arguments={"session_name": "test"}
+            "sm_trace_stop_system_trace", arguments={"session_name": "test"}
         )
         data2 = parse_mcp_result(res2)
         assert data2["success"] is False

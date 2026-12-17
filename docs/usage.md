@@ -13,16 +13,16 @@ Load only the domain needed for the current request and read each tool's schema.
 |---|---|
 | `sm_system_*` | install, update, clean, optimize, reboot, OS and hardware statistics, package search and inventory, uptime, env vars, Windows features |
 | `sm_service_*`, `manage_service_*`, `list_services` | list, inspect, start, stop, restart, enable and disable system services |
-| `sm_process_*`, `get_process_details` | list, inspect and kill processes |
-| `sm_network_*`, `get_network_connections` | interfaces, open ports, ping, DNS lookup, connections |
+| `sm_process_*`, `sm_process_get_process_details` | list, inspect and kill processes |
+| `sm_network_*`, `sm_network_get_network_connections` | interfaces, open ports, ping, DNS lookup, connections |
 | `sm_disk_*` | disks, usage and space report |
 | `sm_user_*` | list users and groups |
-| `sm_file_*`, `query_system_logs` | file listing, search, grep, managed edits, logs |
+| `sm_file_*`, `sm_logs_query_system_logs` | file listing, search, grep, managed edits, logs |
 | `sm_cron_*` | list and remove cron jobs |
 | `sm_firewall_*` | firewall status and rules |
 | `sm_storage_health_*` | SMART, RAID, drive faults and the combined report |
 | `sm_advanced_*` | uv, nvm, Node, virtual environments, authorized keys |
-| `systems_ingest_host` | privacy-safe governed host graph ingestion |
+| `sm_system_ingest_host` | privacy-safe governed host graph ingestion |
 
 Example agent prompts that map onto these tools:
 

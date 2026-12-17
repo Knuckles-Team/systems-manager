@@ -59,7 +59,7 @@ flowchart LR
 
 ## Knowledge-graph integration
 
-`systems_ingest_host` collects the local typed telemetry surface and hands an
+`sm_system_ingest_host` collects the local typed telemetry surface and hands an
 allowlisted report to the native governed knowledge-graph ingestion seam. The provider
 ships a human-authored ontology, mapping, and source preset; deployment authority,
 tenant, ACL, provenance, retention, classification, and any release certification

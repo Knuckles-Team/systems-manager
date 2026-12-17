@@ -205,7 +205,7 @@ def _classify_tool(name: str, arguments: dict[str, Any]) -> str:
         name, action = _SPLIT_TOOLS[name]
         arguments = {**arguments, "action": action}
     action = arguments.get("action")
-    if name in {"health_check", "get_management_capabilities"}:
+    if name in {"sm_system_health_check", "sm_system_get_management_capabilities"}:
         return "public"
     if name == "sm_system_operations":
         return _aggregate_policy(
@@ -271,20 +271,20 @@ def _classify_tool(name: str, arguments: dict[str, Any]) -> str:
     if name == "sm_advanced_operations":
         return _aggregate_policy(action, mutations=frozenset(ADVANCED_ACTIONS))
     if name in {
-        "systems_ingest_host",
+        "sm_system_ingest_host",
         "sm_storage_health_faults",
         "sm_storage_health_raid",
         "sm_storage_health_report",
         "sm_storage_health_smart",
-        "get_process_details",
-        "get_network_connections",
-        "capture_system_snapshot",
-        "list_kernel_modules",
-        "query_system_logs",
+        "sm_process_get_process_details",
+        "sm_network_get_network_connections",
+        "sm_system_capture_system_snapshot",
+        "sm_system_list_kernel_modules",
+        "sm_logs_query_system_logs",
         "workspace_read",
     }:
         return "sensitive-read"
-    if name in {"start_system_trace", "stop_system_trace"}:
+    if name in {"sm_trace_start_system_trace", "sm_trace_stop_system_trace"}:
         return "host-mutation"
     agent_policies: dict[str, tuple[frozenset[str], frozenset[str]]] = {
         "sm_agent_identity_operations": (
@@ -460,15 +460,15 @@ _SPLIT_TOOLS: dict[str, tuple[str, str]] = {
 
 _ALL_CLASSIFIED_TOOLS = frozenset(
     {
-        "health_check",
-        "get_management_capabilities",
-        "get_process_details",
-        "get_network_connections",
-        "capture_system_snapshot",
-        "list_kernel_modules",
-        "query_system_logs",
-        "start_system_trace",
-        "stop_system_trace",
+        "sm_system_health_check",
+        "sm_system_get_management_capabilities",
+        "sm_process_get_process_details",
+        "sm_network_get_network_connections",
+        "sm_system_capture_system_snapshot",
+        "sm_system_list_kernel_modules",
+        "sm_logs_query_system_logs",
+        "sm_trace_start_system_trace",
+        "sm_trace_stop_system_trace",
         "sm_storage_health_faults",
         "sm_storage_health_raid",
         "sm_storage_health_report",
@@ -477,7 +477,7 @@ _ALL_CLASSIFIED_TOOLS = frozenset(
         "sm_agent_specialist_operations",
         "sm_agent_scheduler_operations",
         "sm_agent_watchdog_operations",
-        "systems_ingest_host",
+        "sm_system_ingest_host",
         "workspace_read",
         *_SPLIT_TOOLS,
         # Meristem intent verbs: find/ask read; act routes governed writes.
@@ -492,7 +492,7 @@ def register_misc_tools(mcp: FastMCP) -> None:
     """Register non-destructive discovery and readiness tools."""
 
     @mcp.tool(annotations={"title": "Health Check"})
-    async def health_check() -> str:
+    async def sm_system_health_check() -> str:
         return "OK"
 
     @mcp.tool(
@@ -504,7 +504,7 @@ def register_misc_tools(mcp: FastMCP) -> None:
             "openWorldHint": False,
         }
     )
-    async def get_management_capabilities() -> dict[str, Any]:
+    async def sm_system_get_management_capabilities() -> dict[str, Any]:
         root_configured = bool(
             str(setting("SYSTEMS_MANAGER_FILESYSTEM_ROOT", "")).strip()
         )
@@ -2844,7 +2844,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             "and DiskVolume nodes."
         )
     )
-    async def systems_ingest_host(
+    async def sm_system_ingest_host(
         ctx: Context | None = None,
     ) -> Any:
         """Gather OS/hardware/network/disk state over the manager seam and push it
@@ -2857,7 +2857,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         manager = detect_and_create_manager()
         await ctx_log(
             ctx,
-            "systems_ingest_host",
+            "sm_system_ingest_host",
             logger=logger,
         )
 

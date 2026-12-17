@@ -54,13 +54,13 @@ _Auto-generated from the live MCP server; do not edit between the markers._
 
 | MCP Tool | Toggle Env Var | Description |
 |----------|----------------|-------------|
-| `capture_system_snapshot` | `OS_PROVIDERTOOL` | Takes a point-in-time snapshot of the system state (CPU, RAM, Processes). |
-| `get_management_capabilities` | — |  |
-| `get_network_connections` | `OS_PROVIDERTOOL` | Maps active TCP/UDP endpoints directly to owning processes. |
-| `get_process_details` | `OS_PROVIDERTOOL` | Retrieves deep cross-platform process details (threads, modules, memory). |
-| `health_check` | — |  |
-| `list_kernel_modules` | `OS_PROVIDERTOOL` | List loaded drivers/modules (lsmod or driverquery). |
-| `query_system_logs` | `OS_PROVIDERTOOL` | Cross-platform log querying (journalctl or Get-WinEvent). |
+| `sm_system_capture_system_snapshot` | `OS_PROVIDERTOOL` | Takes a point-in-time snapshot of the system state (CPU, RAM, Processes). |
+| `sm_system_get_management_capabilities` | — |  |
+| `sm_network_get_network_connections` | `OS_PROVIDERTOOL` | Maps active TCP/UDP endpoints directly to owning processes. |
+| `sm_process_get_process_details` | `OS_PROVIDERTOOL` | Retrieves deep cross-platform process details (threads, modules, memory). |
+| `sm_system_health_check` | — |  |
+| `sm_system_list_kernel_modules` | `OS_PROVIDERTOOL` | List loaded drivers/modules (lsmod or driverquery). |
+| `sm_logs_query_system_logs` | `OS_PROVIDERTOOL` | Cross-platform log querying (journalctl or Get-WinEvent). |
 | `sm_advanced_operations` | — | Operations for SSH and specialized managers |
 | `sm_agent_identity_operations` | `IDENTITYTOOL` | Issues or verifies privacy-preserving agent identities. |
 | `sm_agent_scheduler_operations` | `AGENT_HEALTHTOOL` | Manages the cognitive scheduler: get stats, list processes, preempt, or reset quota. |
@@ -76,9 +76,9 @@ _Auto-generated from the live MCP server; do not edit between the markers._
 | `sm_storage_health` | `STORAGE_HEALTHTOOL` | Physical disk + BMC drive-fault health: SMART (incl. megaraid passthrough), |
 | `sm_system_operations` | — | System operations for managing packages, system health, and updates |
 | `sm_user_operations` | — | Operations for user and group management |
-| `start_system_trace` | `OS_PROVIDERTOOL` | Start a kernel-level event trace (ETW on Windows, or strace on Linux). |
-| `stop_system_trace` | `OS_PROVIDERTOOL` | Stop a kernel-level event trace. |
-| `systems_ingest_host` | — | Ingest a keyed host telemetry projection through the governed ChangeEnvelope boundary as typed HardwareNode, NetworkInterface, and DiskVolume nodes. |
+| `sm_trace_start_system_trace` | `OS_PROVIDERTOOL` | Start a kernel-level event trace (ETW on Windows, or strace on Linux). |
+| `sm_trace_stop_system_trace` | `OS_PROVIDERTOOL` | Stop a kernel-level event trace. |
+| `sm_system_ingest_host` | — | Ingest a keyed host telemetry projection through the governed ChangeEnvelope boundary as typed HardwareNode, NetworkInterface, and DiskVolume nodes. |
 
 _27 action-routed tool(s) · 0 verbose 1:1 tool(s). Each is enabled unless its `<DOMAIN>TOOL` toggle is set false; `MCP_TOOL_MODE` selects the surface (**`intent` default** — the six verb-tools, granular set loaded on demand · `condensed` action-routed · `verbose` 1:1 · `both`). Auto-generated — do not edit._
 <!-- MCP-TOOLS-TABLE:END -->
@@ -93,7 +93,7 @@ tool.
 
 ## Knowledge-graph ingestion
 
-`systems_ingest_host` reads local typed telemetry and submits an allowlisted projection
+`sm_system_ingest_host` reads local typed telemetry and submits an allowlisted projection
 through the Scion SDK native governed ingestion boundary. It emits only:
 
 - `HardwareNode`, `NetworkInterface`, and `DiskVolume` nodes;

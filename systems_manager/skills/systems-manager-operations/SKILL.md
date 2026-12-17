@@ -21,7 +21,7 @@ Use the provider's governed MCP tools through Arbora delegation.
 3. Prefer read-only inspection first. For changes, present impact and use the provider's
    dry-run or preview mode when available.
 4. Execute mutations as fenced WorkItems so retries remain idempotent and auditable.
-5. Ingest host state only through `systems_ingest_host`, which uses the governed
+5. Ingest host state only through `sm_system_ingest_host`, which uses the governed
    ChangeEnvelope boundary and a deployment-provided pseudonymization key.
 6. Verify the durable result and its trace/evidence before reporting completion.
 
@@ -29,10 +29,10 @@ Use the provider's governed MCP tools through Arbora delegation.
 
 1. Establish the verified GraphSession and tenant, and verify both are present before the first `find` call.
 2. Discover the current tool surface with the intent `find` operation, and verify the exact action schema before building arguments.
-3. Run read-only inspection first, such as `get_management_capabilities`, and verify the result describes the intended host.
+3. Run read-only inspection first, such as `sm_system_get_management_capabilities`, and verify the result describes the intended host.
 4. For a change, present the impact, use the provider dry-run or the `act` preview when offered, and verify the preview matches the request.
 5. Execute the mutation as a fenced WorkItem with `act`, and verify the returned trace or evidence reference shows the durable result.
-6. Ingest host state only through `systems_ingest_host`, and verify the ChangeEnvelope result is accepted.
+6. Ingest host state only through `sm_system_ingest_host`, and verify the ChangeEnvelope result is accepted.
 
 ## Failure recovery
 

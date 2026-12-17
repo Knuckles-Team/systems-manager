@@ -8,14 +8,14 @@ Load only the workflow relevant to the current request. Every operation is its o
 | --- | --- |
 | OS, packages, cleanup, statistics, uptime | `sm_system_*` (see sm-packages-and-maintenance, sm-host-inspection) |
 | Service lifecycle | `sm_service_*` or provider `manage_service_*` |
-| Process inspection or termination | `sm_process_*`, `get_process_details` |
-| Interfaces, ports, DNS, bounded probes | `sm_network_*`, `get_network_connections` |
+| Process inspection or termination | `sm_process_*`, `sm_process_get_process_details` |
+| Interfaces, ports, DNS, bounded probes | `sm_network_*`, `sm_network_get_network_connections` |
 | Filesystems and volume capacity | `sm_disk_*` |
 | SMART, RAID, and BMC drive-fault correlation | `sm_storage_health_*` |
-| Managed files and system logs | `sm_file_*`, `query_system_logs` |
+| Managed files and system logs | `sm_file_*`, `sm_logs_query_system_logs` |
 | Firewall rules | `sm_firewall_*` |
 | Cron inventory and removal | `sm_cron_*` |
-| Privacy-safe host graph projection | `systems_ingest_host` |
+| Privacy-safe host graph projection | `sm_system_ingest_host` |
 
 ## Read and troubleshoot
 
@@ -57,7 +57,7 @@ when those operations are requested.
 1. Obtain current host telemetry through typed reads.
 2. Confirm `SYSTEMS_MANAGER_PSEUDONYMIZATION_KEY` is available through AgentConfig and the
    medulla session is authorized for a governed write.
-3. Call `systems_ingest_host`. Its allowlisted projection emits only `HardwareNode`,
+3. Call `sm_system_ingest_host`. Its allowlisted projection emits only `HardwareNode`,
    `NetworkInterface`, and `DiskVolume` fields and `hasInterface` / `hasVolume` edges.
 4. Verify node and edge counts. Do not add arbitrary fields, raw names, addresses, identifiers,
    or paths to compensate for rejected content.

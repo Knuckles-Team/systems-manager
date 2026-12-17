@@ -15,7 +15,7 @@ CONTRACTS = (
         description="Read capability, uptime, OS and hardware statistics and the health check of a host.",
         steps=(
             ToolStep(
-                tool="health_check",
+                tool="sm_system_health_check",
                 params=(),
                 result=("result",),
                 refusals=(
@@ -28,7 +28,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="get_management_capabilities",
+                tool="sm_system_get_management_capabilities",
                 params=(),
                 result=("result",),
                 refusals=(
@@ -106,7 +106,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="capture_system_snapshot",
+                tool="sm_system_capture_system_snapshot",
                 params=(),
                 result=("snapshot",),
                 refusals=(
@@ -125,7 +125,7 @@ CONTRACTS = (
         description="Project a privacy-safe host snapshot into the knowledge graph.",
         steps=(
             ToolStep(
-                tool="get_management_capabilities",
+                tool="sm_system_get_management_capabilities",
                 params=(),
                 result=("result",),
                 refusals=(
@@ -138,7 +138,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="capture_system_snapshot",
+                tool="sm_system_capture_system_snapshot",
                 params=(),
                 result=("result",),
                 refusals=(
@@ -151,7 +151,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="systems_ingest_host",
+                tool="sm_system_ingest_host",
                 params=(),
                 result=("ingested",),
                 refusals=(
@@ -170,7 +170,7 @@ CONTRACTS = (
         description="Query system logs and kernel modules to explain a fault.",
         steps=(
             ToolStep(
-                tool="query_system_logs",
+                tool="sm_logs_query_system_logs",
                 params=("limit",),
                 result=("entries",),
                 refusals=(
@@ -209,7 +209,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="list_kernel_modules",
+                tool="sm_system_list_kernel_modules",
                 params=(),
                 result=("modules",),
                 refusals=(
@@ -228,7 +228,7 @@ CONTRACTS = (
         description="Start a bounded system trace, read its logs, then stop it.",
         steps=(
             ToolStep(
-                tool="start_system_trace",
+                tool="sm_trace_start_system_trace",
                 params=("session_name", "confirm"),
                 result=("trace_id",),
                 refusals=(
@@ -245,7 +245,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="query_system_logs",
+                tool="sm_logs_query_system_logs",
                 params=("limit",),
                 result=("entries",),
                 refusals=(
@@ -258,7 +258,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="stop_system_trace",
+                tool="sm_trace_stop_system_trace",
                 params=("session_name", "confirm"),
                 result=("result",),
                 refusals=(
@@ -560,7 +560,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="get_process_details",
+                tool="sm_process_get_process_details",
                 params=("pid",),
                 result=("pid", "name"),
                 refusals=(
@@ -573,7 +573,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="get_network_connections",
+                tool="sm_network_get_network_connections",
                 params=(),
                 result=("connections",),
                 refusals=(
@@ -693,7 +693,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="get_network_connections",
+                tool="sm_network_get_network_connections",
                 params=(),
                 result=("connections",),
                 refusals=(
@@ -1507,14 +1507,14 @@ LINKS = (
     SurfaceLink(
         task="assess-host-health",
         tools=(
-            "health_check",
-            "get_management_capabilities",
+            "sm_system_health_check",
+            "sm_system_get_management_capabilities",
             "sm_system_get_uptime",
             "sm_system_get_host_record",
             "sm_system_get_os_statistics",
             "sm_system_get_hardware_statistics",
             "sm_system_system_health_check",
-            "capture_system_snapshot",
+            "sm_system_capture_system_snapshot",
         ),
         prompts=("systems-manager-operator", "systems-manager-host-observer"),
         skills=("sm-host-inspection", "systems-manager-operations"),
@@ -1522,9 +1522,9 @@ LINKS = (
     SurfaceLink(
         task="ingest-host-graph",
         tools=(
-            "get_management_capabilities",
-            "capture_system_snapshot",
-            "systems_ingest_host",
+            "sm_system_get_management_capabilities",
+            "sm_system_capture_system_snapshot",
+            "sm_system_ingest_host",
         ),
         prompts=("systems-manager-operator", "systems-manager-host-observer"),
         skills=("sm-host-inspection", "systems-manager-operations"),
@@ -1532,17 +1532,17 @@ LINKS = (
     SurfaceLink(
         task="investigate-logs",
         tools=(
-            "query_system_logs",
+            "sm_logs_query_system_logs",
             "sm_file_get_system_logs",
             "sm_file_tail_log_file",
-            "list_kernel_modules",
+            "sm_system_list_kernel_modules",
         ),
         prompts=("systems-manager-operator", "systems-manager-host-observer"),
         skills=("sm-host-inspection", "sm-storage-and-files"),
     ),
     SurfaceLink(
         task="trace-system-activity",
-        tools=("start_system_trace", "query_system_logs", "stop_system_trace"),
+        tools=("sm_trace_start_system_trace", "sm_logs_query_system_logs", "sm_trace_stop_system_trace"),
         prompts=("systems-manager-operator", "systems-manager-host-observer"),
         skills=("sm-host-inspection",),
     ),
@@ -1587,8 +1587,8 @@ LINKS = (
         tools=(
             "sm_process_list_processes",
             "sm_process_get_process_info",
-            "get_process_details",
-            "get_network_connections",
+            "sm_process_get_process_details",
+            "sm_network_get_network_connections",
         ),
         prompts=("systems-manager-operator", "systems-manager-host-observer"),
         skills=("sm-service-process-control",),
@@ -1610,7 +1610,7 @@ LINKS = (
             "sm_network_list_open_ports",
             "sm_network_ping_host",
             "sm_network_dns_lookup",
-            "get_network_connections",
+            "sm_network_get_network_connections",
         ),
         prompts=("systems-manager-operator", "systems-manager-host-observer"),
         skills=("sm-network-and-accounts", "nic-bond-provisioner"),
@@ -1800,3 +1800,10 @@ ROLES = (
         ),
     ),
 )
+
+
+# The effect of each hand-written tool the SDK cannot infer from an HTTP verb.
+EFFECTS = {
+    "sm_system_health_check": "read",
+    "sm_system_ingest_host": "write",
+}

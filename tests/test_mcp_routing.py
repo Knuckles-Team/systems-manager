@@ -62,7 +62,7 @@ def assert_result_equals(actual, expected):
 
 @pytest.mark.asyncio
 async def test_health_check():
-    res = await mcp_server.call_tool("health_check")
+    res = await mcp_server.call_tool("sm_system_health_check")
     assert getattr(res.content[0], "text", "") == "OK"
 
 
