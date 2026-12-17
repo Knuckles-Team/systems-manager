@@ -71,7 +71,12 @@ def test_pack_class_reaches_the_core_machine() -> None:
     assert sorted(c for c in classes if not rolls_up(c)) == []
     # The host class rolls up to the canonical machine class (R006.1), and
     # no declared parent is a class no catalog version declares.
-    assert supers[CONNECTOR + "HardwareNode"] == {CORE + "Machine"}
+    # The configuration item parent roots the class in the 3.3.5 catalog,
+    # which does not declare the machine class yet.
+    assert supers[CONNECTOR + "HardwareNode"] == {
+        CORE + "Machine",
+        CORE + "ConfigurationItem",
+    }
     parents = {parent for chain in supers.values() for parent in chain}
     assert CORE + "InfrastructureHost" not in parents
     assert INFRA + "Host" not in parents
