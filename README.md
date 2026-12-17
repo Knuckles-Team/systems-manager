@@ -1,340 +1,89 @@
 # Systems Manager
-## CLI or API | MCP
 
-![PyPI - Version](https://img.shields.io/pypi/v/systems-manager)
-![MCP Server](https://badge.mcpx.dev?type=server 'MCP Server')
-![PyPI - Downloads](https://img.shields.io/pypi/dd/systems-manager)
-![GitHub Repo stars](https://img.shields.io/github/stars/Knuckles-Team/systems-manager)
-![GitHub forks](https://img.shields.io/github/forks/Knuckles-Team/systems-manager)
-![GitHub contributors](https://img.shields.io/github/contributors/Knuckles-Team/systems-manager)
-![PyPI - License](https://img.shields.io/pypi/l/systems-manager)
-![GitHub](https://img.shields.io/github/license/Knuckles-Team/systems-manager)
-![GitHub last commit (by committer)](https://img.shields.io/github/last-commit/Knuckles-Team/systems-manager)
-![GitHub pull requests](https://img.shields.io/github/issues-pr/Knuckles-Team/systems-manager)
-![GitHub closed pull requests](https://img.shields.io/github/issues-pr-closed/Knuckles-Team/systems-manager)
-![GitHub issues](https://img.shields.io/github/issues/Knuckles-Team/systems-manager)
-![GitHub top language](https://img.shields.io/github/languages/top/Knuckles-Team/systems-manager)
-![GitHub language count](https://img.shields.io/github/languages/count/Knuckles-Team/systems-manager)
-![GitHub repo size](https://img.shields.io/github/repo-size/Knuckles-Team/systems-manager)
-![GitHub repo file count (file type)](https://img.shields.io/github/directory-file-count/Knuckles-Team/systems-manager)
-![PyPI - Wheel](https://img.shields.io/pypi/wheel/systems-manager)
-![PyPI - Implementation](https://img.shields.io/pypi/implementation/systems-manager)
+[Pages](https://knuckles-team.github.io/systems-manager/) | [Canopy](https://knuckles-team.github.io/architecture/#repo=systems-manager) | [Organization](https://knuckles-team.github.io/)
 
-> **Documentation** — Installation, deployment, and usage across the API, CLI, MCP,
-> and A2A agent interfaces are maintained in the
-> [official documentation](https://knuckles-team.github.io/systems-manager/).
+[![PyPI](https://img.shields.io/pypi/v/systems-manager)](https://pypi.org/project/systems-manager/) [![License](https://img.shields.io/pypi/l/systems-manager)](LICENSE) [![CI](https://github.com/Knuckles-Team/systems-manager/actions/workflows/connector.yml/badge.svg)](https://github.com/Knuckles-Team/systems-manager/actions/workflows/connector.yml)
 
----
+Inspect and manage the machine it runs on, Linux or Windows: packages, services, processes, disks, network, files, firewall and logs.
 
-## Overview
+## What you can ask
 
-`systems-manager` is the typed host-operations provider for Scion SDK and
-Arbora. It exposes cross-platform package, service, process, network, disk,
-managed-file, firewall, physical-storage, Agent OS, and privacy-safe host-ingestion
-capabilities without exposing a raw command tool.
+- How long has this host been up, and which disks are nearly full?
+- Which service is failing on this machine, and what do its last log lines say?
+- List the packages that can be upgraded, then update them after I confirm.
 
-The current package requires Python 3.11–3.14 and
-`scion-sdk>=2.0.0,<3.0.0`.
-
----
-
-## MCP
-
-### MCP tools
-
-The default `MCP_TOOL_MODE=intent` exposes the small intent-verb surface. Backing
-action-routed tools stay available for governed discovery and on-demand loading. Tool
-and tag filters can further reduce the visible surface.
-
-_Auto-generated from the live MCP server; do not edit between the markers._
-
-<!-- MCP-TOOLS-TABLE:START -->
-
-#### Condensed action-routed tools (`MCP_TOOL_MODE=condensed`)
-
-| MCP Tool | Toggle Env Var | Description |
-|----------|----------------|-------------|
-| `sm_system_capture_system_snapshot` | `OS_PROVIDERTOOL` | Takes a point-in-time snapshot of the system state (CPU, RAM, Processes). |
-| `sm_system_get_management_capabilities` | — |  |
-| `sm_network_get_network_connections` | `OS_PROVIDERTOOL` | Maps active TCP/UDP endpoints directly to owning processes. |
-| `sm_process_get_process_details` | `OS_PROVIDERTOOL` | Retrieves deep cross-platform process details (threads, modules, memory). |
-| `sm_system_health_check` | — |  |
-| `sm_system_list_kernel_modules` | `OS_PROVIDERTOOL` | List loaded drivers/modules (lsmod or driverquery). |
-| `sm_logs_query_system_logs` | `OS_PROVIDERTOOL` | Cross-platform log querying (journalctl or Get-WinEvent). |
-| `sm_advanced_operations` | — | Operations for SSH and specialized managers |
-| `sm_agent_identity_operations` | `IDENTITYTOOL` | Issues or verifies privacy-preserving agent identities. |
-| `sm_agent_scheduler_operations` | `AGENT_HEALTHTOOL` | Manages the cognitive scheduler: get stats, list processes, preempt, or reset quota. |
-| `sm_agent_specialist_operations` | `SPECIALIST_REGISTRYTOOL` | Manages specialist packages: install, uninstall, list, or search. |
-| `sm_agent_watchdog_operations` | `WATCHDOGTOOL` | Manages file watchdog triggers: check file change, list active watchers, or drain triggers. |
-| `sm_cron_operations` | — | Operations for cron jobs |
-| `sm_disk_operations` | — | Operations for managing system disks |
-| `sm_file_operations` | — | Operations for file and log management |
-| `sm_firewall_operations` | — | Operations for firewall management |
-| `sm_network_operations` | — | Operations for network analysis |
-| `sm_process_operations` | — | Operations for managing system processes |
-| `sm_service_operations` | — | Operations for managing system services |
-| `sm_storage_health` | `STORAGE_HEALTHTOOL` | Physical disk + BMC drive-fault health: SMART (incl. megaraid passthrough), |
-| `sm_system_operations` | — | System operations for managing packages, system health, and updates |
-| `sm_user_operations` | — | Operations for user and group management |
-| `sm_trace_start_system_trace` | `OS_PROVIDERTOOL` | Start a kernel-level event trace (ETW on Windows, or strace on Linux). |
-| `sm_trace_stop_system_trace` | `OS_PROVIDERTOOL` | Stop a kernel-level event trace. |
-| `sm_system_ingest_host` | — | Ingest a keyed host telemetry projection through the governed ChangeEnvelope boundary as typed HardwareNode, NetworkInterface, and DiskVolume nodes. |
-
-_27 action-routed tool(s) · 0 verbose 1:1 tool(s). Each is enabled unless its `<DOMAIN>TOOL` toggle is set false; `MCP_TOOL_MODE` selects the surface (**`intent` default** — the six verb-tools, granular set loaded on demand · `condensed` action-routed · `verbose` 1:1 · `both`). Auto-generated — do not edit._
-<!-- MCP-TOOLS-TABLE:END -->
-
-Typical backing domains include OS/package lifecycle, services, processes, networks,
-disks, managed files, cron removal, structured firewall rules, storage/BMC diagnostics,
-Agent OS administration, and governed host telemetry ingestion. Discover an action
-schema before calling it; unavailable operations must not be emulated with another
-tool.
-
----
-
-## Knowledge-graph ingestion
-
-`sm_system_ingest_host` reads local typed telemetry and submits an allowlisted projection
-through the Scion SDK native governed ingestion boundary. It emits only:
-
-- `HardwareNode`, `NetworkInterface`, and `DiskVolume` nodes;
-- `hasInterface` and `hasVolume` relationships;
-- HMAC-SHA-256 opaque identifiers derived with the deployment-owned
-  `SYSTEMS_MANAGER_PSEUDONYMIZATION_KEY`.
-
-Hostnames, network addresses, hardware addresses, usernames, local paths, credentials,
-and arbitrary extra fields are rejected or excluded. Missing graph authority, invalid
-content, and unavailable ingestion fail explicitly; they are not silent no-ops.
-
----
-
-## Arbora delegation
-
-Host operations run inside the service's local operating-system boundary. For
-fleet work, Arbora delegates to an authenticated systems-manager service on the target
-boundary. Inventory, endpoints, credentials, TLS profiles, and target aliases remain
-external deployment configuration. Persist only opaque, non-personal references.
-
-The bundled `systems-manager-operations` skill covers every current provider workflow.
-Older BMC command and NIC-bond script skills were consolidated because those raw-script
-surfaces are not part of the typed current contract.
-
----
-
-## Agent server
-
-Install the agent extra and start:
+## Use it through Arbora
 
 ```bash
-systems-manager-agent --help
+arbora plugin install --harness <harness>
 ```
 
-Workspace, MCP catalog, and custom-skill paths are accepted only when explicitly
-configured and present. There is no packaged-config or current-directory fallback.
-A non-loopback listener requires an explicit allow gate, direct or trusted-proxy TLS,
-JWT issuer/JWKS/audience configuration, and debug mode disabled.
+`<harness>` is one of `claude-code`, `opencode`, `codex`, `grok`. Then ask your harness to find the tools: `find(intent="Systems Manager tools")`. Arbora serves this connector as the fleet server `systems-manager`.
 
----
+If `find` does not list the tools, the connector is not enabled in your Arbora yet. Ask the operator of your Arbora to enable `systems-manager`, or start it yourself as below.
 
-## Environment Variables
-
-The generated table is sourced from the value-free `.env.example` plus the inherited
-Scion SDK contract.
-
-<!-- ENV-VARS-TABLE:START -->
-
-#### Package environment variables
-
-| Variable | Example | Description |
-|----------|---------|-------------|
-| `SYSTEMS_MANAGER_FILESYSTEM_ROOT` | — | Required managed filesystem boundary |
-| `SYSTEMS_MANAGER_TEMP_ROOT` | — | Optional cleanup root beneath the managed boundary |
-| `SYSTEMS_MANAGER_PSEUDONYMIZATION_KEY` | secret-injected | Deployment-owned secret, at least 32 bytes |
-| `SYSTEMS_MANAGER_BMC_CREDENTIALS` | — | Secret-projected JSON with host/user/password |
-| `TLS_PROFILE` | — | Shared mandatory-verification transport profile |
-| `TLS_PROFILES_REF` | — | Runtime reference to the transport profile catalog |
-| `LANGFUSE_TLS_PROFILE_REF` | — | Runtime reference to verified Langfuse trust |
-| `MCP_TOOL_MODE` | `intent` | Current intent-first tool surface |
-| `SYSTEMS_MANAGER_ALLOW_HOST_MUTATIONS` | `false` | Default-deny host mutations |
-| `SYSTEMS_MANAGER_ALLOW_FILESYSTEM_MUTATIONS` | `false` | Default-deny file mutations |
-| `SYSTEMS_MANAGER_ALLOW_SENSITIVE_READS` | `false` | Default-deny sensitive inventory |
-| `SYSTEMS_MANAGER_ALLOW_NETWORK_PROBES` | `false` | Default-deny active probes |
-| `SYSTEMS_MANAGER_MAX_BLOCKING_OPERATIONS` | `2` | Bounded host-operation concurrency |
-| `SYSTEMS_MANAGER_HEALTH_INGEST` | `true` | Enable governed health trend ingestion |
-| `SYSTEMS_MANAGER_HEALTH_AGGREGATE_S` | `3600` | Health trend aggregation window |
-| `SYSTEMS_MANAGER_NODE_REF` | — | Runtime node alias; only a keyed digest persists |
-| `SYSTEMS_MANAGER_NOTIFY_TLS_PROFILE` | — | Optional inline mandatory-verification notification TLS profile |
-| `SYSTEMS_MANAGER_NOTIFY_TLS_PROFILE_REF` | — | Runtime reference to the notification TLS profile |
-| `SYSTEMS_MANAGER_REPOSITORY_ALLOWLIST_JSON` | `[]` | Approved credential-free repositories |
-| `SYSTEMS_MANAGER_LOCAL_PACKAGE_SHA256_MAP` | `{}` | Approved package paths and digests |
-| `SYSTEMS_MANAGER_COMMAND_TIMEOUT_SECONDS` | `120` | Default command timeout |
-| `SYSTEMS_MANAGER_ENV_METADATA_ALLOWLIST` | — | Non-sensitive environment names readable as metadata |
-| `SYSTEMS_MANAGER_UV_VERSION` | — | Exact approved uv release |
-| `SYSTEMS_MANAGER_NVM_COMMIT` | — | Exact approved NVM commit |
-| `SYSTEMS_MANAGER_NVM_DIR` | — | NVM directory beneath the managed filesystem root |
-| `MISCTOOL` | `true` | Register base health/readiness tools |
-| `OS_PROVIDERTOOL` | `true` | Register operating-system provider tools |
-| `STORAGE_HEALTHTOOL` | `true` | Register storage health tools |
-| `TRANSPORT` | `stdio` | Local MCP transport |
-| `HOST` | `127.0.0.1` | Loopback bind for HTTP transports |
-| `PORT` | `8000` | Bind port for HTTP transports |
-| `ENABLE_OTEL` | `false` | Enable only with an approved collector |
-
-#### Inherited scion-sdk variables (apply to every connector)
-
-| Variable | Example | Description |
-|----------|---------|-------------|
-| `MCP_ENABLED_TOOLS` | — | Comma-separated tool allow-list |
-| `MCP_DISABLED_TOOLS` | — | Comma-separated tool deny-list |
-| `MCP_ENABLED_TAGS` | — | Comma-separated tag allow-list |
-| `MCP_DISABLED_TAGS` | — | Comma-separated tag deny-list |
-| `EUNOMIA_TYPE` | `none` | Authorization mode: `none` \| `embedded` \| `remote` |
-| `EUNOMIA_POLICY_FILE` | `mcp_policies.json` | Embedded Eunomia policy file |
-| `EUNOMIA_REMOTE_URL` | — | Remote Eunomia authorization server URL |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | — | OTLP collector endpoint |
-| `MCP_CLIENT_AUTH` | — | Outbound MCP child auth: `oidc-client-credentials` \| `basic` \| `none` |
-| `OIDC_CLIENT_ID` | — | OIDC client id (service-account auth) |
-| `OIDC_CLIENT_SECRET_REF` | `secret://identity/oidc-client-secret` | Runtime secret reference for the OIDC service account |
-| `MCP_BASIC_AUTH_USERNAME` | — | HTTP Basic username (`MCP_CLIENT_AUTH=basic`) |
-| `MCP_BASIC_AUTH_PASSWORD_REF` | `secret://identity/mcp-basic-password` | Runtime secret reference for HTTP Basic auth (`MCP_CLIENT_AUTH=basic`) |
-| `DEBUG` | `False` | Verbose logging |
-| `PYTHONUNBUFFERED` | `1` | Unbuffered stdout (recommended in containers) |
-| `MCP_URL` | `http://localhost:8000/mcp` | URL of the MCP server the agent connects to |
-| `PROVIDER` | `openai` | LLM provider for the agent |
-| `MODEL_ID` | `gpt-4o` | Model id for the agent |
-| `ENABLE_WEB_UI` | `True` | Serve the AG-UI web interface |
-
-_51 package + 19 inherited variable(s). Auto-generated from `.env.example` + the shared scion-sdk set — do not edit._
-<!-- ENV-VARS-TABLE:END -->
-
----
-
-## Development and release gates
+Without Arbora, install the package and start the server yourself:
 
 ```bash
-pytest -q
-ruff check systems_manager tests
-black --check systems_manager tests
-mkdocs build --strict
-pre-commit run --all-files
+pip install systems-manager
+systems-manager --transport stdio
 ```
 
-Run host operations only through mocks during tests. Do not run native builds or live
-host mutations as a validation shortcut. The source dependency floor is intentionally
-`scion-sdk>=2.0.0`; regenerate and commit a neutral lock only after that release
-is available from the configured package index. Never commit an editable local source
-or a stale dependency resolution.
+## Example
 
-See [the documentation](docs/index.md) for installation, deployment, configuration,
-usage, multi-host delegation, and security details.
+Returns how long the host has been running; nothing on the host changes.
 
----
+```python
+act(
+    op="fleet.call",
+    params={
+        "server": "systems-manager",
+        "tool": "sm_system_get_uptime",
+        "arguments": {},
+    },
+)
+```
 
-## Installation
+## Tools by purpose
 
-Install only the interface the operator need:
+75 tools; 43 only read and change nothing. The last column names every tool that changes or removes data.
+
+| Purpose | What you can do | Tools that change or remove data |
+|---|---|---|
+| Host facts | Read the uptime, operating system, hardware, environment variables and a snapshot of the machine, and run a health check. | none |
+| Packages and updates | Search, install, update and clean packages, add repositories, toggle Windows features and reboot. | `sm_system_add_repository`, `sm_system_clean`, `sm_system_clean_package_cache`, `sm_system_clean_temp_files`, `sm_system_disable_windows_features`, `sm_system_enable_windows_features`, `sm_system_install_applications`, `sm_system_install_local_package`, `sm_system_install_python_modules`, `sm_system_optimize`, `sm_system_reboot`, `sm_system_update` |
+| Services | List services, read their status and start, stop, restart, enable or disable them. | `sm_service_disable_service`, `sm_service_enable_service`, `sm_service_restart_service`, `sm_service_start_service`, `sm_service_stop_service` |
+| Processes | List processes, read one in depth and kill one. | `sm_process_kill_process` |
+| Disks and storage health | Read disk usage and space, SMART data, RAID state and drive faults. | none |
+| Network | List interfaces, open ports and connections, ping a host and look up DNS. | none |
+| Files and logs | List, search and grep files, tail and query logs, and manage a file. | `sm_file_manage_file` |
+| Users, cron and firewall | List users and groups, manage cron jobs and read or change firewall rules. | `sm_cron_remove_cron_job`, `sm_firewall_add_firewall_rule`, `sm_firewall_remove_firewall_rule` |
+| Tracing | Start and stop a kernel-level event trace. | `sm_trace_start_system_trace`, `sm_trace_stop_system_trace` |
+| Developer tooling | Add an authorized SSH key and install uv, Node or Python packages and virtual environments. | `sm_advanced_add_authorized_key`, `sm_advanced_create_venv`, `sm_advanced_install_node`, `sm_advanced_install_nvm`, `sm_advanced_install_package`, `sm_advanced_install_uv`, `sm_advanced_use_node` |
+| Knowledge graph | Load the host's hardware, network and disk facts into the knowledge graph. | `sm_system_ingest_host` |
+
+## Settings
+
+| Setting | Required | What it does |
+|---|---|---|
+| `SYSTEMS_MANAGER_ALLOW_HOST_MUTATIONS` | no | Set to true to let tools change the host (services, packages, reboot); off by default. |
+| `SYSTEMS_MANAGER_ALLOW_FILESYSTEM_MUTATIONS` | no | Set to true to let tools change files under the filesystem root; off by default. |
+| `SYSTEMS_MANAGER_ALLOW_SENSITIVE_READS` | no | Set to true to allow reads of process, network and log details. |
+| `SYSTEMS_MANAGER_ALLOW_NETWORK_PROBES` | no | Set to true to allow ping and DNS probes. |
+| `SYSTEMS_MANAGER_FILESYSTEM_ROOT` | no | The directory file tools may reach. |
+| `SYSTEMS_MANAGER_COMMAND_TIMEOUT_SECONDS` | no | How long a host command may run before it is stopped. |
+
+Transport, port, TLS profile and telemetry settings that every connector shares come from the SDK (`SCION_*` and `MCP_*`; see the scion-sdk documentation). Secrets are never written to logs.
+
+## Development
 
 ```bash
-pip install "systems-manager[mcp]"
-systems-manager-mcp --transport stdio
+scripts/bootstrap.sh
+uv run pytest
 ```
 
-The optional extras are:
+Architecture and the full environment-variable reference are in [`docs/`](docs/).
 
-| Extra | Capability |
-| --- | --- |
-| `mcp` | FastMCP provider runtime |
-| `agent` | Agent server and Logfire integration |
-| `all` | MCP plus agent runtime |
-| `test` | Test dependencies |
+## License
 
-For an ephemeral MCP start:
-
-```bash
-uvx --from "systems-manager[mcp]" systems-manager-mcp --transport stdio
-```
-
-The checked-in `mcp_config.json` is a reference-only client catalog. It contains
-`env://` references and safe deny defaults, never deployment endpoints, credentials,
-certificate paths, filesystem paths, hostnames, or identities. Project-specific values
-belong in AgentConfig or the process launcher.
-
----
-
-## Security contract
-
-- Network MCP listeners require configured authentication. Non-loopback listeners also
-  require direct TLS or a trusted TLS-stop proxy, exact allowed hosts, and the
-  current Scion SDK transport checks.
-- Host mutations are denied unless `SYSTEMS_MANAGER_ALLOW_HOST_MUTATIONS=true` and the
-  individual request receives destructive-operation approval.
-- Managed-file writes also require
-  `SYSTEMS_MANAGER_ALLOW_FILESYSTEM_MUTATIONS=true`.
-- Sensitive reads and active probes have independent default-deny gates.
-- Managed paths are confined beneath an explicit
-  `SYSTEMS_MANAGER_FILESYSTEM_ROOT`; there is no working-directory fallback.
-- Raw shell, arbitrary commands, plaintext credentials, model-authored cron creation,
-  and compatibility command aliases are not capabilities.
-- Logs and observability are metadata-only. Keep `LANGFUSE_CAPTURE_CONTENT=false`.
-
----
-
-## AgentConfig, secrets, and TLS
-
-Use `TLS_PROFILE` / `TLS_PROFILE_REF` with `TLS_PROFILES_REF` for shared checked
-outbound trust. Service-specific profiles such as `OIDC_TLS_PROFILE_REF`,
-`MODEL_TLS_PROFILE_REF`, and `LANGFUSE_TLS_PROFILE_REF` may select entries from the
-same runtime catalog. Do not hardcode CA paths or verification flags in application
-code, and do not disable verification for incomplete certificate chains.
-
-Out-of-band BMC health reads consume one runtime secret projection from
-`SYSTEMS_MANAGER_BMC_CREDENTIALS`. AgentConfig resolves the checked `env://` or secret
-reference before start; the provider accepts exactly a JSON object with `host`, `user`,
-and `password`. No secret-store vendor, secret path, token, or credential value is
-embedded in this package.
-
-The MCP listener's own certificate or trusted-proxy boundary uses the current Agent
-Utilities `MCP_TLS_*` configuration. The optional agent listener uses `SERVER_TLS_*`
-and requires JWT configuration for non-loopback serving.
-
----
-
-## Documentation
-
-The complete documentation is published as the
-[official documentation site](https://knuckles-team.github.io/systems-manager/) and is
-the recommended reference for installation, deployment, and day-to-day operation.
-
----
-
-## Repository Owners
-
-<img width="100%" height="180em" src="https://github-readme-stats.vercel.app/api?username=example&show_icons=true&hide_border=true&&count_private=true&include_all_commits=true" />
-
-![GitHub followers](https://img.shields.io/github/followers/example)
-![GitHub User's stars](https://img.shields.io/github/stars/example)
-
----
-
-## Contribute
-
-Contributions are welcome! Please ensure code quality by running local checks before submitting pull requests:
-- Format code using `ruff format .`
-- Lint code using `ruff check .`
-- Validate type-safety with `mypy .`
-- Run test suites using `pytest`
-
-<!-- GOVERNED-CAPABILITY:START -->
-## Governed capability contract
-
-This package ships a compact canonical skill surface with specialist procedures
-kept as referenced workflows. The current MCP tools, skill metadata,
-`connector_manifest.yml`, ontology, mappings, shapes, fixtures, migrations,
-tool-schema fingerprints, and certification metadata form one versioned
-capability contract. Validate them together; do not rely on stale tool names or
-historical per-task skill wrappers.
-
-Runtime endpoints, credentials, certificate trust, tenant identity, retention,
-and observability policy are deployment inputs and are never packaged values.
-See [Configuration, trust, and privacy](docs/configuration.md) before enabling a
-network transport, connector ingestion, Arbora delegation, or trace export.
-<!-- GOVERNED-CAPABILITY:END -->
+MIT. See [LICENSE](LICENSE).
