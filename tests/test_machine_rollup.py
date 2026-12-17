@@ -18,7 +18,10 @@ from rdflib.namespace import RDF, RDFS, Namespace
 
 OWL = Namespace("http://www.w3.org/2002/07/owl#")
 
-pytestmark = pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R006")
+pytestmark = [
+    pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R006"),
+    pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R006.1"),
+]
 
 SYSTEMS = (
     Path(__file__).resolve().parent.parent
