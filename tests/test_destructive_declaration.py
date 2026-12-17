@@ -21,7 +21,6 @@ _ADVANCED = (
 MUTATING = (
     [f"sm_system_{a}" for a in _SYSTEM]
     + [f"sm_service_{a}_service" for a in "start stop restart enable disable".split()]
-    + [f"manage_service_{a}" for a in "start stop restart enable disable".split()]
     + [
         "sm_process_kill_process",
         "sm_file_manage_file",

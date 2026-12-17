@@ -205,8 +205,6 @@ def _classify_tool(name: str, arguments: dict[str, Any]) -> str:
         name, action = _SPLIT_TOOLS[name]
         arguments = {**arguments, "action": action}
     action = arguments.get("action")
-    if name in _SERVICE_TOOLS:
-        return "host-mutation"
     if name in {"health_check", "get_management_capabilities"}:
         return "public"
     if name == "sm_system_operations":
@@ -281,7 +279,6 @@ def _classify_tool(name: str, arguments: dict[str, Any]) -> str:
         "get_process_details",
         "get_network_connections",
         "capture_system_snapshot",
-        "list_services",
         "list_kernel_modules",
         "query_system_logs",
         "workspace_read",
@@ -459,9 +456,6 @@ _SPLIT_TOOLS: dict[str, tuple[str, str]] = {
     for prefix, (routed, actions) in _ROUTED_TOOLS.items()
     for action in actions
 }
-_SERVICE_TOOLS = frozenset(
-    f"manage_service_{a}" for a in ("start", "stop", "restart", "enable", "disable")
-)
 
 
 _ALL_CLASSIFIED_TOOLS = frozenset(
@@ -471,7 +465,6 @@ _ALL_CLASSIFIED_TOOLS = frozenset(
         "get_process_details",
         "get_network_connections",
         "capture_system_snapshot",
-        "list_services",
         "list_kernel_modules",
         "query_system_logs",
         "start_system_trace",
@@ -487,7 +480,6 @@ _ALL_CLASSIFIED_TOOLS = frozenset(
         "systems_ingest_host",
         "workspace_read",
         *_SPLIT_TOOLS,
-        *_SERVICE_TOOLS,
         # Meristem intent verbs: find/ask read; act routes governed writes.
         "find",
         "ask",

@@ -281,7 +281,7 @@ CONTRACTS = (
         description="List services and read the status of one.",
         steps=(
             ToolStep(
-                tool="list_services",
+                tool="sm_service_list_services",
                 params=(),
                 result=("services",),
                 refusals=(
@@ -430,7 +430,7 @@ CONTRACTS = (
         description="Drive a service through the provider-level lifecycle tools and read it back.",
         steps=(
             ToolStep(
-                tool="list_services",
+                tool="sm_service_list_services",
                 params=(),
                 result=("services",),
                 refusals=(
@@ -443,7 +443,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="manage_service_start",
+                tool="sm_service_start_service",
                 params=("service_name", "confirm"),
                 result=("result",),
                 refusals=(
@@ -460,7 +460,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="manage_service_stop",
+                tool="sm_service_stop_service",
                 params=("service_name", "confirm"),
                 result=("result",),
                 refusals=(
@@ -477,7 +477,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="manage_service_restart",
+                tool="sm_service_restart_service",
                 params=("service_name", "confirm"),
                 result=("result",),
                 refusals=(
@@ -494,7 +494,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="manage_service_enable",
+                tool="sm_service_enable_service",
                 params=("service_name", "confirm"),
                 result=("result",),
                 refusals=(
@@ -511,7 +511,7 @@ CONTRACTS = (
                 ),
             ),
             ToolStep(
-                tool="manage_service_disable",
+                tool="sm_service_disable_service",
                 params=("service_name", "confirm"),
                 result=("result",),
                 refusals=(
@@ -1549,7 +1549,7 @@ LINKS = (
     SurfaceLink(
         task="inspect-services",
         tools=(
-            "list_services",
+            "sm_service_list_services",
             "sm_service_list_services",
             "sm_service_get_service_status",
         ),
@@ -1572,12 +1572,12 @@ LINKS = (
     SurfaceLink(
         task="control-service-by-provider",
         tools=(
-            "list_services",
-            "manage_service_start",
-            "manage_service_stop",
-            "manage_service_restart",
-            "manage_service_enable",
-            "manage_service_disable",
+            "sm_service_list_services",
+            "sm_service_start_service",
+            "sm_service_stop_service",
+            "sm_service_restart_service",
+            "sm_service_enable_service",
+            "sm_service_disable_service",
         ),
         prompts=("systems-manager-operator", "systems-manager-host-administrator"),
         skills=("sm-service-process-control",),

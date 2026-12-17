@@ -28,7 +28,6 @@ Service and process control. Read status first, change one service at a time, re
 
 ## Services
 
-- `list_services`: provider-level service inventory
 - `sm_service_list_services`: list services
 - `sm_service_get_service_status`: status of one service
 - `sm_service_start_service`: start
@@ -36,14 +35,6 @@ Service and process control. Read status first, change one service at a time, re
 - `sm_service_restart_service`: restart
 - `sm_service_enable_service`: enable at boot
 - `sm_service_disable_service`: disable at boot
-
-## Provider lifecycle
-
-- `manage_service_start`: start
-- `manage_service_stop`: stop
-- `manage_service_restart`: restart
-- `manage_service_enable`: enable
-- `manage_service_disable`: disable
 
 ## Processes
 
