@@ -399,15 +399,20 @@ class TestWindowsManager:
             manager = WindowsManager(silent=True)
             assert manager.winget_bin == "winget.exe"
 
-    def test_restart_service_winget_bin_fallback(self, windows_manager):
-        """Test restart_service with winget_bin fallback."""
+    def test_restart_service_winget_bin_fallback(self, windows_manager, monkeypatch):
+        """restart_service runs through the OS provider layer (R003 parity)."""
         # Set winget_bin to a non-existent path
         windows_manager.winget_bin = "/nonexistent/winget.exe"
-        windows_manager.run_command = Mock(return_value={"success": True})
+
+        provider = Mock()
+        provider.manage_service.return_value = {"success": True}
+        monkeypatch.setattr(
+            "systems_manager.os_provider.get_os_provider", lambda: provider
+        )
 
         result = windows_manager.restart_service("ssh")
         assert result["success"] is True
-        # Should have updated winget_bin to "winget.exe"
+        provider.manage_service.assert_called_once_with("ssh", "restart")
 
     def test_install_applications_command_structure(self, windows_manager):
         """Test that install_applications constructs correct winget command."""
