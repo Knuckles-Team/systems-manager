@@ -20,3 +20,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T014 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R011 Host observer agent.
 - [ ] T015 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R012 Systems manager operator agent.
 - [ ] T016 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R013 The connector declares what it provides to the core.
+- [ ] T017 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R017 Every hand-written tool states its effect: read, write or destructive.
