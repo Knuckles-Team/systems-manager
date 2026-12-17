@@ -1804,6 +1804,10 @@ ROLES = (
 
 # The effect of each hand-written tool the SDK cannot infer from an HTTP verb.
 EFFECTS = {
+    "sm_storage_health_faults": "read",
+    "sm_storage_health_raid": "read",
+    "sm_storage_health_report": "read",
+    "sm_storage_health_smart": "read",
     "sm_system_health_check": "read",
     "sm_system_ingest_host": "write",
 }
