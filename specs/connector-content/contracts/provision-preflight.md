@@ -1,7 +1,7 @@
 # Seam: what a host can carry
 
 Provider: systems-manager CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
-Consumer: arbora ARBORA-DEPLOY-R605.4
+Consumer: arbora ARBORA-DEPLOY-R605.6
 
 ## Wire shape
 
