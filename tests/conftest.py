@@ -33,6 +33,16 @@ def not_a_kubernetes_node(monkeypatch):
     )
 
 
+@pytest.fixture(autouse=True)
+def _sdk_approval_verifier(approval_verifier):
+    """Install the SDK test verifier, so a destructive served tool can be approved.
+
+    It approves nothing by itself: a call runs only on a reference the test issues
+    for that tool, its arguments and the caller (``scion_sdk.testing.approval``).
+    """
+    return approval_verifier
+
+
 @pytest.fixture
 def mock_logger():
     """Mock logger fixture."""

@@ -4,6 +4,7 @@ from typing import Any
 
 from fastmcp import Client
 from scion_sdk.mcp.call_context import APPROVAL_META_KEY
+from scion_sdk.testing.approval import issue_approval
 
 #: routing group -> tool prefix
 PREFIXES = {
@@ -42,10 +43,18 @@ class RoutedServer:
         if middleware is None:
             return await self._target.call_tool(name, arguments, *args, **kwargs)
         # A served call runs inside an MCP session, where the SDK's tool context
-        # reads the request id; the platform door's approval reference rides
-        # along for destructive tools.
-        kwargs.setdefault("meta", {APPROVAL_META_KEY: "approval:test"})
+        # reads the request id. A destructive tool runs only on an approval bound
+        # to its call, so it carries the reference the SDK test verifier issues
+        # for exactly this tool and these arguments (tests need the
+        # ``approval_verifier`` fixture, installed for every test in conftest).
         async with Client(self._target) as client:
+            if "meta" not in kwargs:
+                listed = {tool.name: tool for tool in await client.list_tools()}
+                annotations = getattr(listed.get(name), "annotations", None)
+                if annotations is not None and annotations.destructive_hint:
+                    kwargs["meta"] = {
+                        APPROVAL_META_KEY: issue_approval(name, arguments)
+                    }
             return await client.call_tool(name, arguments, *args, **kwargs)
 
     def __getattr__(self, item: str) -> Any:

@@ -15,7 +15,6 @@ from __future__ import annotations
 import base64
 import json
 import os
-import shutil
 import socket
 import subprocess
 import sys
@@ -32,13 +31,25 @@ from fastmcp import Client
 from fastmcp.client.transports import StdioTransport, StreamableHttpTransport
 from fastmcp.server.auth.providers.jwt import RSAKeyPair
 from scion_sdk.mcp.call_context import APPROVAL_META_KEY
+from scion_sdk.testing.approval import installed_approval_verifier
 
 ISSUER = "https://idp.example.invalid/realms/homelab"
 AUDIENCE = "agent-services"
 CALL_TIMEOUT = 90
-#: The platform door attaches the approval reference a destructive tool needs;
-#: these tests drive the connector's own confirmation flow behind it.
-APPROVED = {APPROVAL_META_KEY: "approval:test"}
+#: The key the child server's approval test verifier shares with the proofs issued here.
+_KEY = bytes.fromhex("33" * 32)
+ACTOR = "system"
+JWT_ACTOR = "arbora-service-account-id"
+TOOL = "sm_file_manage_file"
+
+
+def _approved(arguments: dict[str, Any], actor: str) -> dict[str, str]:
+    """The owner approval for exactly this call, issued by the SDK's test verifier.
+
+    The connector's own confirmation flow then runs behind it.
+    """
+    with installed_approval_verifier(_KEY) as verifier:
+        return {APPROVAL_META_KEY: verifier.issue(TOOL, arguments, caller=actor)}
 pytestmark = pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-IDENTITY-R003")
 
 
@@ -136,8 +147,19 @@ def world(tmp_path_factory: pytest.TempPathFactory) -> Iterator[_World]:
 
 
 def _executable() -> str:
-    found = Path(sys.executable).parent / "systems-manager-mcp"
-    return str(found) if found.exists() else shutil.which("systems-manager-mcp") or ""
+    """The interpreter that runs the real server entry under the approval launcher."""
+    return sys.executable
+
+
+def _launch(*argv: str) -> list[str]:
+    """The ``systems-manager-mcp`` entry point run under the SDK approval test launcher."""
+    return [
+        "-m",
+        "scion_sdk.testing.approval_launch",
+        _KEY.hex(),
+        "systems_manager.mcp_server:mcp_server",
+        *argv,
+    ]
 
 
 class _HttpServer:
@@ -146,7 +168,7 @@ class _HttpServer:
         self.log_path = Path(env["HOME"]).parent / f"server-{port}.log"
         self.log = self.log_path.open("w+", encoding="utf-8", errors="replace")
         self.proc = subprocess.Popen(
-            [_executable(), *argv, "--port", str(port)],
+            [_executable(), *_launch(*argv, "--port", str(port))],
             env=env,
             stdout=subprocess.DEVNULL,
             stderr=self.log,
@@ -195,17 +217,22 @@ def _write_args(target: Path, **extra: Any) -> dict[str, Any]:
 async def _destructive_flow(
     open_client: Any, work: Path, *, elicits: bool, label: str
 ) -> None:
-    """A file write over a real transport: refused cleanly, then confirmed."""
+    """A file write over a real transport: refused without approval, then cleanly, then confirmed."""
+    actor = JWT_ACTOR if label == "jwt" else ACTOR
     target = work / "created.txt"
     kwargs: dict[str, Any] = {"timeout": CALL_TIMEOUT}
     if elicits:
         kwargs["elicitation_handler"] = _accept
     async with open_client(**kwargs) as client:
+        # without the owner approval the SDK refuses before the connector runs
+        with pytest.raises(Exception, match="approval_required"):
+            await client.call_tool(TOOL, _write_args(target))
+        assert not target.exists(), "an unapproved call must not change anything"
         if elicits:
             done = await client.call_tool(
                 "sm_file_manage_file",
                 _write_args(target),
-                meta=APPROVED,
+                meta=_approved(_write_args(target), actor),
                 raise_on_error=False,
             )
             assert not done.is_error, f"{label}: {done.content}"
@@ -214,7 +241,7 @@ async def _destructive_flow(
         refused = await client.call_tool(
             "sm_file_manage_file",
             _write_args(target),
-            meta=APPROVED,
+            meta=_approved(_write_args(target), actor),
             raise_on_error=False,
         )
         assert not refused.is_error, f"{label}: {refused.content}"
@@ -224,26 +251,28 @@ async def _destructive_flow(
         confirmed = await client.call_tool(
             "sm_file_manage_file",
             _write_args(target, confirm=True),
-            meta=APPROVED,
+            meta=_approved(_write_args(target), actor),
             raise_on_error=False,
         )
         assert not confirmed.is_error, f"{label}: {confirmed.content}"
         assert target.read_text() == "written\n"
 
 
+@pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R018")
 @pytest.mark.parametrize("elicits", [False, True])
 async def test_stdio_no_auth_mutation(world: _World, elicits: bool) -> None:
     env, work = world.sandbox(f"stdio-{elicits}")
 
     def open_client(**kwargs: Any) -> Client[Any]:
         transport = StdioTransport(
-            command=_executable(), args=["--transport", "stdio"], env=env
+            command=_executable(), args=_launch("--transport", "stdio"), env=env
         )
         return Client(transport, **kwargs)
 
     await _destructive_flow(open_client, work, elicits=elicits, label="stdio")
 
 
+@pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R018")
 @pytest.mark.parametrize("elicits", [False, True])
 async def test_http_no_auth_localhost_mutation(world: _World, elicits: bool) -> None:
     env, work = world.sandbox(f"http-{elicits}")
@@ -272,6 +301,7 @@ async def test_http_no_auth_localhost_mutation(world: _World, elicits: bool) -> 
         server.stop()
 
 
+@pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R018")
 @pytest.mark.parametrize("elicits", [False, True])
 async def test_http_jwt_mutation(world: _World, elicits: bool) -> None:
     env, work = world.sandbox(f"jwt-{elicits}")

@@ -21,3 +21,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. Tasks run p
 - [ ] T015 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R012 Systems manager operator agent.
 - [ ] T016 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R013 The connector declares what it provides to the core.
 - [ ] T017 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R017 Every hand-written tool states its effect: read, write or destructive.
+- [ ] T018 [US1] CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R018 A destructive tool runs only on the owner's approval, bound to its call.
