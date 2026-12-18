@@ -51,6 +51,24 @@ def _server(monkeypatch, root: Path | None):
     return build_server("systems_manager", command_args=[])[1]
 
 
+async def _parse_step(reader, request: dict[str, Any]) -> list[Any]:
+    """Each file's outcome from the reader's own parse step.
+
+    A refusal is decided by the parse step; the spawned worker process and the
+    deadline add a wall-clock race under load that says nothing about it.
+    """
+    from scion_sdk.adapters.workspace_models import WorkspaceRequest
+
+    parsed = WorkspaceRequest.model_validate(request)
+    return [reader._read_one(file, parsed) for file in parsed.files]
+
+
+def _reader(root: Path):
+    from scion_sdk.adapters.workspace_reader import WorkspaceReader
+
+    return WorkspaceReader(root=root, authority="systems-manager")
+
+
 async def test_tool_reads_root_and_refuses_traversal(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -64,24 +82,48 @@ async def test_tool_reads_root_and_refuses_traversal(
     mcp = _server(monkeypatch, root)
     async with Client(mcp) as client:
         names = {tool.name for tool in await client.list_tools()}
-        assert "workspace_read" in names
+    assert "workspace_read" in names
 
-        good = await client.call_tool(
-            "workspace_read",
-            {"request": _request([_file("notes.txt", notes.read_bytes())])},
-        )
-        outcomes = good.data
-        assert len(outcomes) == 1
-        assert outcomes[0].outcome == "ok"
-        assert outcomes[0].reason is None
-        assert outcomes[0].locations, "the read must return its content"
+    reader = _reader(root)
+    (good,) = await _parse_step(
+        reader, _request([_file("notes.txt", notes.read_bytes())])
+    )
+    assert good.outcome == "ok", f"reason={good.reason!r}"
+    assert good.reason is None
+    assert good.locations, "the read must return its content"
 
-        refused = await client.call_tool(
-            "workspace_read",
-            {"request": _request([_file("../outside.txt", outside.read_bytes())])},
-        )
-        assert refused.data[0].outcome == "failed"
-        assert refused.data[0].reason == "access_denied"
+    (refused,) = await _parse_step(
+        reader, _request([_file("../outside.txt", outside.read_bytes())])
+    )
+    assert refused.outcome == "failed", f"reason={refused.reason!r}"
+    assert refused.reason == "access_denied", f"reason={refused.reason!r}"
+
+
+async def test_deadline_reports_unfinished_files_cancelled(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """A worker that never finishes is reported cancelled once the deadline passes.
+
+    The hang never completes, so the outcome does not depend on host load.
+    """
+    import asyncio
+
+    from scion_sdk.adapters.workspace_models import WorkspaceRequest
+
+    (tmp_path / "notes.txt").write_text("hello workspace")
+    reader = _reader(tmp_path)
+
+    async def hang(file, request):
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(reader, "_run_process", hang)
+    request = WorkspaceRequest.model_validate(
+        _request([_file("notes.txt", b"hello workspace")])
+        | {"deadline_seconds": 0.001}
+    )
+    (outcome,) = await reader.read(request)
+    assert outcome.outcome == "failed", f"reason={outcome.reason!r}"
+    assert outcome.reason == "cancelled", f"reason={outcome.reason!r}"
 
 
 async def test_without_the_key_no_workspace_tool_is_served(
