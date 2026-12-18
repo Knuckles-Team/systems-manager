@@ -74,6 +74,44 @@ override-dependencies = [
 [tool.pipelines_hooks.ste]
 exempt = ["specs/*", "specs/**/*"]
 
+[tool.pipelines]
+# Tool names the connector no longer serves (served by 2.2.12); each points to its successor, named
+# by the `sm_<group>_` scheme of the rest of the connector:
+#   capture_system_snapshot     -> sm_system_capture_system_snapshot
+#   get_management_capabilities -> sm_system_get_management_capabilities
+#   get_network_connections     -> sm_network_get_network_connections
+#   get_process_details         -> sm_process_get_process_details
+#   health_check                -> sm_system_health_check
+#   list_kernel_modules         -> sm_system_list_kernel_modules
+#   list_services               -> sm_service_list_services
+#   manage_service_disable      -> sm_service_disable_service
+#   manage_service_enable       -> sm_service_enable_service
+#   manage_service_restart      -> sm_service_restart_service
+#   manage_service_start        -> sm_service_start_service
+#   manage_service_stop         -> sm_service_stop_service
+#   query_system_logs           -> sm_logs_query_system_logs
+#   start_system_trace          -> sm_trace_start_system_trace
+#   stop_system_trace           -> sm_trace_stop_system_trace
+#   systems_ingest_host         -> sm_system_ingest_host
+retired-tools = [
+  "capture_system_snapshot",
+  "get_management_capabilities",
+  "get_network_connections",
+  "get_process_details",
+  "health_check",
+  "list_kernel_modules",
+  "list_services",
+  "manage_service_disable",
+  "manage_service_enable",
+  "manage_service_restart",
+  "manage_service_start",
+  "manage_service_stop",
+  "query_system_logs",
+  "start_system_trace",
+  "stop_system_trace",
+  "systems_ingest_host",
+]
+
 [tool.pipelines.codespell]
 ignore_words = ["callin"]
 

@@ -5,6 +5,11 @@ All notable changes to `systems-manager` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Breaking: sixteen unprefixed tool names of 2.2.12 (`health_check`, `list_services`, `manage_service_start`, ...) are no longer served; the `sm_<group>_` tools replace them. The old names are listed under `[tool.pipelines] retired-tools`.
+
 ## [2.2.13] - 2026-12-17
 
 ### Fixed
