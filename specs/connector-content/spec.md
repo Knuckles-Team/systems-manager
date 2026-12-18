@@ -71,6 +71,7 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - **FR-003**: Prove service lifecycle parity across Linux, Windows and macOS. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003`.
 - **FR-004**: Register the workspace reader. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004`.
 - **FR-005**: The pack extends only the core ontology. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005`.
+- **FR-006**: A host preflight read states what a host can carry. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010`.
 
 ## Success Criteria
 
@@ -79,6 +80,7 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - **SC-003**: Test: `tests/test_service_parity_served.py::test_service_lifecycle_parity_by_platform` (L3) with a recorded command runner per platform. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003`.
 - **SC-004**: Test: `tests/test_workspace_tool_served.py::test_tool_reads_root_and_refuses_traversal` (L3). Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004`.
 - **SC-005**: The served Turtle declares none of the listed core terms. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005`.
+- **SC-006**: `tests/test_provision_preflight.py` (planned) reports capacity, runtimes and busy ports for a fake host and refuses an unreachable one. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010`.
 
 ## Assumptions
 
@@ -94,6 +96,7 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 | FR-003 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003` | plan.md Production caller chain | T-003 | systems_manager/mcp_server.py::sm_service_operations |
 | FR-004 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004` | plan.md Production caller chain | T-004 | tests/test_workspace_tool_served.py::test_tool_reads_root_and_refuses_traversal |
 | FR-005 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005` | plan.md Production caller chain | T-005 | tests/test_ontology_extends_core.py::test_pack_declares_no_core_term |
+| FR-006 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010` | plan.md Production caller chain | T-006 | [test-spec.md](test-spec.md) |
 
 ## Cross-connector use cases
 
