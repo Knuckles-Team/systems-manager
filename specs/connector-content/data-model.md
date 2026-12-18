@@ -10,7 +10,7 @@ Relations follow the row text; the connector adds no table of its own.
 
 ## Host preflight
 
-The method `provision_preflight` of `sm_system_operations` (`CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010`) returns one object `PreflightFacts`, schema name `provision-preflight/v1`, defined in `systems_manager/preflight.py` (planned).
+The method `provision_preflight` of `sm_system_operations` (`CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R019`) returns one object `PreflightFacts`, schema name `provision-preflight/v1`, defined in `systems_manager/preflight.py` (planned).
 
 | Field | Type | Meaning |
 |---|---|---|
