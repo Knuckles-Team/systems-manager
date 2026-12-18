@@ -41,5 +41,5 @@
 ## Review
 
 - Author: the container-manager and systems-manager spec lane
-- Reviewer: pending
+- Reviewer: independent spec red-team, 2026-12-18
 - R-1: red-team ruling 3 asked for a declared path allowlist and age. Closed by: CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R001
