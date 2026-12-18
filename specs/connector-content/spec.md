@@ -72,6 +72,8 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - **FR-004**: Register the workspace reader. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004`.
 - **FR-005**: The pack extends only the core ontology. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005`.
 
+- **FR-006**: A host preflight read states what a host can carry. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010`.
+
 ## Success Criteria
 
 - **SC-001**: `resources/list` includes `skill://` and `ontology://`; `prompts/list` includes each packaged prompt. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R001`.
