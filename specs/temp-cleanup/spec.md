@@ -29,7 +29,7 @@ The operator wants a full temporary filesystem cleared of old files without risk
 ### Edge Cases
 
 - A link inside the root that points outside it is removed as a link and its target stays.
-- A root that names a data location is refused before any read.
+- A root on the deny list or on a non-temporary mount is refused before any read.
 
 ## Requirements
 

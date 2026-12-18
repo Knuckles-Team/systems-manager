@@ -4,7 +4,7 @@ Governing spec: [spec.md](spec.md).
 
 | Test ID | Requirement | Proving test | Expected observation |
 |---|---|---|---|
-| T-001 | `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R001` | `tests/test_temp_cleanup.py::test_path_outside_the_allowlist_is_refused` (planned) | A path outside the declared roots, or a root that names a data location, refuses before any file is read. |
+| T-001 | `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R001` | `tests/test_temp_cleanup.py::test_path_outside_the_allowlist_is_refused` (planned) | A path outside the declared roots, or a root on the deny list or on a non-temporary mount, refuses before any file is read. |
 | T-002 | `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R002` | `tests/test_temp_cleanup.py::test_only_entries_older_than_the_age_are_removed` (planned) | Newer entries stay; entries older than the age go; an age under the floor refuses. |
 | T-003 | `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R003` | `tests/test_temp_cleanup.py::test_links_and_mounts_are_never_followed` (planned) | A link to a directory outside the root is removed as a link and its target is untouched. |
 | T-004 | `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R004` | `tests/test_temp_cleanup.py::test_dry_run_lists_entries_and_bytes_and_removes_nothing` (planned) | The call returns the list, the byte total and a digest, and the files are still present. |
@@ -12,7 +12,7 @@ Governing spec: [spec.md](spec.md).
 
 ## Row test entries
 
-- `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R001`: `tests/test_temp_cleanup.py::test_path_outside_the_allowlist_is_refused` (planned; the owning change adds the test): A path outside the declared roots, or a root that names a data location, refuses before any file is read.
+- `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R001`: `tests/test_temp_cleanup.py::test_path_outside_the_allowlist_is_refused` (planned; the owning change adds the test): A path outside the declared roots, or a root on the deny list or on a non-temporary mount, refuses before any file is read.
 - `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R002`: `tests/test_temp_cleanup.py::test_only_entries_older_than_the_age_are_removed` (planned; the owning change adds the test): Newer entries stay; entries older than the age go; an age under the floor refuses.
 - `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R003`: `tests/test_temp_cleanup.py::test_links_and_mounts_are_never_followed` (planned; the owning change adds the test): A link to a directory outside the root is removed as a link and its target is untouched.
 - `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R004`: `tests/test_temp_cleanup.py::test_dry_run_lists_entries_and_bytes_and_removes_nothing` (planned; the owning change adds the test): The call returns the list, the byte total and a digest, and the files are still present.
@@ -35,3 +35,6 @@ Each proving test above includes the refusal case that its row names. An unreada
 ## Quality and release proof
 
 Run `uv run pytest tests` and `pre-commit run --all-files` from the repository root. A planned test is added by the code change that lands the row.
+
+- `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R002` boundary: an age of 0.99 hours refuses with AGE_BELOW_FLOOR and an age of exactly 1 hour is accepted (`tests/test_temp_cleanup.py::test_only_entries_older_than_the_age_are_removed`, planned).
+- `CONN-SYSTEMS-MANAGER-TEMP-CLEANUP-R003`: an entry swapped for a link between the check and the removal is skipped and counted as an error (`tests/test_temp_cleanup.py::test_links_and_mounts_are_never_followed`, planned).
