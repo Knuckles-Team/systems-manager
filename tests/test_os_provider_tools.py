@@ -83,12 +83,58 @@ async def test_capture_system_snapshot():
     with patch("systems_manager.os_provider_tools.get_os_provider") as mock_get:
         provider = MagicMock()
         mock_get.return_value = provider
-        provider.capture_system_snapshot.return_value = {"cpu": 10}
+        provider.capture_system_snapshot.return_value = {
+            "cpu_percent": 12.5,
+            "memory": {
+                "total": 16,
+                "available": 8,
+                "percent": 50.0,
+                "used": 8,
+                "free": 4,
+                "active": 2,
+                "buffers": 1,
+                "cached": 1,
+                "inactive": 0,
+                "shared": 0,
+                "slab": 0,
+                "vendor_extra": "dropped by the allowlist",
+            },
+            "disk": {
+                "total": 100,
+                "used": 40,
+                "free": 60,
+                "percent": 40.0,
+                "vendor_extra": "dropped by the allowlist",
+            },
+            "processes_count": 7,
+            "users": ["operator"],
+            "boot_time": 1700000000.0,
+            "vendor_extra": "dropped by the allowlist",
+        }
 
         res = await mcp_server.call_tool("capture_system_snapshot")
         data = parse_mcp_result(res)
         assert data["success"] is True
-        assert data["snapshot"] == {"cpu": 10}
+        assert data["snapshot"] == {
+            "cpu_percent": 12.5,
+            "memory": {
+                "total": 16,
+                "available": 8,
+                "percent": 50.0,
+                "used": 8,
+                "free": 4,
+                "active": 2,
+                "buffers": 1,
+                "cached": 1,
+                "inactive": 0,
+                "shared": 0,
+                "slab": 0,
+            },
+            "disk": {"total": 100, "used": 40, "free": 60, "percent": 40.0},
+            "processes_count": 7,
+            "users": ["operator"],
+            "boot_time": 1700000000.0,
+        }
 
 
 @pytest.mark.asyncio
@@ -211,12 +257,27 @@ async def test_query_system_logs():
     with patch("systems_manager.os_provider_tools.get_os_provider") as mock_get:
         provider = MagicMock()
         mock_get.return_value = provider
-        provider.query_system_logs.return_value = ["log1"]
+        provider.query_system_logs.return_value = [
+            {
+                "MESSAGE": "Started daily timer.",
+                "PRIORITY": 6,
+                "UNIT": "apt-daily.timer",
+                "__REALTIME_TIMESTAMP": "1700000000000000",
+                "vendor_extra": "dropped by the allowlist",
+            }
+        ]
 
         res = await mcp_server.call_tool("query_system_logs", arguments={"limit": 10})
         data = parse_mcp_result(res)
         assert data["success"] is True
-        assert data["logs"] == ["log1"]
+        assert data["logs"] == [
+            {
+                "MESSAGE": "Started daily timer.",
+                "PRIORITY": 6,
+                "UNIT": "apt-daily.timer",
+                "__REALTIME_TIMESTAMP": "1700000000000000",
+            }
+        ]
         provider.query_system_logs.assert_called_once_with(10)
 
 
