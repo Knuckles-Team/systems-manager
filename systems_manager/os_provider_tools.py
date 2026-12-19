@@ -39,7 +39,7 @@ def register_os_provider_tools(mcp: FastMCP):
     @mcp.tool(
         annotations={
             "title": "Get Process Details",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": True,
             "openWorldHint": False,
@@ -420,7 +420,7 @@ def register_os_provider_tools(mcp: FastMCP):
     @mcp.tool(
         annotations={
             "title": "Query System Logs",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": True,
             "openWorldHint": False,

@@ -824,7 +824,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Install Applications",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -887,7 +887,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Reboot",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -917,7 +917,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Clean",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -945,7 +945,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Optimize",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -973,7 +973,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Install Python Modules",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -1235,7 +1235,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Clean Temp Files",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -1265,7 +1265,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Clean Package Cache",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -1408,7 +1408,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Install Local Package",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -2200,7 +2200,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Manage File",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -2243,7 +2243,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Get System Logs",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": True,
             "openWorldHint": True,
@@ -2265,7 +2265,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Tail Log File",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": True,
             "openWorldHint": True,
@@ -2339,7 +2339,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Grep Files",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": True,
             "openWorldHint": True,
@@ -2719,7 +2719,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Install Uv",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -2781,7 +2781,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Install Package",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -2813,7 +2813,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Install Nvm",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -2843,7 +2843,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Install Node",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -2874,7 +2874,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         tags={"split-action"},
         annotations={
             "title": "Use Node",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": True,
@@ -2907,7 +2907,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         ),
         annotations={
             "title": "Ingest Host Telemetry",
-            "readOnlyHint": True,
+            "readOnlyHint": False,
             "destructiveHint": True,
             "idempotentHint": False,
             "openWorldHint": False,
