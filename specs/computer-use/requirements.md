@@ -1,0 +1,8 @@
+# CONN-SYSTEMS-MANAGER-COMPUTER-USE — Requirements
+
+Governing spec: [spec.md](spec.md).
+
+| ID | Requirement | Acceptance |
+|---|---|---|
+| `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R001` | **Computer-use baseline and targets.** The children deliver together the measured baseline of the computer-use tools available to agents today and the numeric targets the new computer-use surface must meet. Depends: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R001.1. | Rolls up its child rows. |
+| `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R001.1` | **Baseline measurement record.** The record holds the measured per-action latency of the computer-use tools available to an agent on the measurement host — the four action classes observe, decide, act and verify — and the numeric targets of the new surface, each justified as a multiple of the measured baseline. Trigger: When a change proposes a numeric target for the computer-use surface or a reviewer reads the record. Outcome: The record shows, for every action class, the run count, the p50, p95 and max latency of the measured tools and the numeric target of the new surface. Refuses: none. Caller chain: no caller exists; the bound test reads the record from this spec directory, and the change that files the surface rows reads the targets from it. Shape: this spec directory only; the record lives in research.md; no code, no tool surface, no configuration; the measurement harness and its raw data stay outside the repository and are cited by the record. Depends: none. | `tests/test_computer_use_baseline_record.py::test_baseline_record_holds_latency_and_targets` (planned). |
