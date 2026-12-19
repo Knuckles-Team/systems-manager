@@ -176,13 +176,12 @@ async def test_every_served_tool_declares_its_effect():
     for name, effect in sorted(EFFECTS.items()):
         tool = tools[name]
         assert tool.annotations is not None, f"{name}: no declared effect"
+        declared = is_declared_destructive(tool.fn)
         if effect == "destructive":
             assert (
                 tool.annotations.destructive_hint is True
             ), f"{name}: a write must be served destructive"
-            assert is_declared_destructive(
-                tool.fn
-            ), f"{name}: no explicit destructive declaration"
+            assert declared, f"{name}: no explicit destructive declaration"
         else:
             assert (
                 tool.annotations.read_only_hint is True
