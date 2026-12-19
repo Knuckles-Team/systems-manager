@@ -173,9 +173,6 @@ async def test_every_served_tool_declares_its_effect():
         f"undeclared served tools {sorted(set(tools) - set(EFFECTS))}, "
         f"table entries no longer served {sorted(set(EFFECTS) - set(tools))}"
     )
-    assert {name for name, effect in EFFECTS.items() if effect == "destructive"} == set(
-        DESTRUCTIVE_TOOLS
-    ), "the declaration mechanism and the table disagree"
     for name, effect in sorted(EFFECTS.items()):
         tool = tools[name]
         assert tool.annotations is not None, f"{name}: no declared effect"
@@ -193,6 +190,16 @@ async def test_every_served_tool_declares_its_effect():
             assert not is_declared_destructive(
                 tool.fn
             ), f"{name}: a clean read must not carry the destructive declaration"
+    table_destructive = {
+        name for name, effect in EFFECTS.items() if effect == "destructive"
+    }
+    assert table_destructive == set(DESTRUCTIVE_TOOLS), (
+        "the declaration mechanism and the table disagree: "
+        "table-destructive but missing from the mechanism "
+        f"{sorted(table_destructive - set(DESTRUCTIVE_TOOLS))}, "
+        "destructive in the mechanism but not table-destructive "
+        f"{sorted(set(DESTRUCTIVE_TOOLS) - table_destructive)}"
+    )
 
 
 # spec: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
