@@ -14,7 +14,7 @@ This plan states how `systems-manager` delivers the rows of `CONN-SYSTEMS-MANAGE
 - **Testing**: pytest; each row names the proving test as `path::name`; bound tests carry `@pytest.mark.spec("<row ID>")`
 - **Target Platform**: Linux container and stdio or streamable HTTP MCP clients; target machines Linux first, with macOS and Windows rows
 - **Project Type**: connector
-- **Performance Goals**: the p50 and p95 caps of the observe, act and verify phases and the decide-phase budget, stated as numbers in rows R011 and R012 and taken from the baseline measurement recorded in [research.md](research.md); every percentile is computed by the nearest-rank method (MEDULLA-FEDERATED-QUERY-R703.100): for N sorted samples, p is the value at rank `ceil(p/100 × N)`, 1-based
+- **Performance Goals**: the p50 and p95 caps of the observe, act and verify phases and the decide-phase budget, stated as numbers in rows R011 and R012 and taken from the baseline measurement recorded in [research.md](research.md); every percentile is computed by the nearest-rank method (the ecosystem's one percentile method): for N sorted samples, p is the value at rank `ceil(p/100 × N)`, 1-based
 - **Constraints**: the connector scope article forbids a store, a policy table and a second client of another connector; spec text names no third-party product; targets are isolated and disposable; approval gating, the plan-act-check loop and evidence recording belong to the sibling repositories named under Cross-repo seams
 - **Scale/Scope**: one session per target machine; one observation per decide step; the measurement run covers the served surface classes at 30 samples per phase
 
