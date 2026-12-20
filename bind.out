@@ -1,0 +1,4 @@
+ok   CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010 test_every_served_tool_declares_its_effect
+ok   CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010 test_closed_output_models_declare_fixed_allowlist_fields
+ok   CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010 test_modeled_tools_drop_unknown_upstream_fields
+bindings: 3 checked, 0 failed
