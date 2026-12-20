@@ -14,7 +14,7 @@ This plan states how `systems-manager` delivers the rows of `CONN-SYSTEMS-MANAGE
 - **Testing**: pytest; each row names the proving test as `path::name`; bound tests carry `@pytest.mark.spec("<row ID>")`
 - **Target Platform**: Linux container and stdio or streamable HTTP MCP clients; target machines Linux first, with macOS and Windows rows
 - **Project Type**: connector
-- **Performance Goals**: the p50 and p95 caps of the observe, act and verify phases and the decide-phase budget, stated as numbers in rows R011 and R012 and taken from the baseline measurement recorded in [research.md](research.md)
+- **Performance Goals**: the p50 and p95 caps of the observe, act and verify phases and the decide-phase budget, stated as numbers in rows R011 and R012 and taken from the baseline measurement recorded in [research.md](research.md); every percentile is computed by the nearest-rank method (the ecosystem's one percentile method): for N sorted samples, p is the value at rank `ceil(p/100 × N)`, 1-based
 - **Constraints**: the connector scope article forbids a store, a policy table and a second client of another connector; spec text names no third-party product; targets are isolated and disposable; approval gating, the plan-act-check loop and evidence recording belong to the sibling repositories named under Cross-repo seams
 - **Scale/Scope**: one session per target machine; one observation per decide step; the measurement run covers the served surface classes at 30 samples per phase
 
@@ -91,7 +91,7 @@ none — every constitution check above passes.
 - Pre-commit stage: `pre-commit run --hook-stage pre-commit --from-ref origin/main --to-ref HEAD` exits 0 (connector-standard, secrets, dependency-readiness and the file hooks).
 - Pre-push stage: `pre-commit run --hook-stage pre-push --from-ref origin/main --to-ref HEAD` exits 0 (connector-standard, secrets, the spec group: spec-standard, plan-conformance, contract-coverage, spec-decomposition, spec-status, spec-graph-laws, spec-trailers, and tests-fast).
 - Full suite: `uv run pytest -q -n 2` passes; the bound tests of this family are part of it.
-- Bound tests carry `@pytest.mark.spec("<row ID>")`; every measurement test fails above the cap of its row.
+- Bound tests carry `@pytest.mark.spec("<row ID>")`; every measurement test fails above the cap of its row, the cap computed by the nearest-rank rank rule (value at rank `ceil(p/100 × N)` of the sorted samples, 1-based).
 - No gate suppression of any kind is used; no test is weakened.
 
 ## Production caller chain

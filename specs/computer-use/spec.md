@@ -78,7 +78,7 @@ Rows: [requirements.md](requirements.md). Each row names its bound test in [test
 - **SC-001**: a stale state id never reaches input injection; the refusal is `STALE_OBSERVATION` and is recorded as the refusal reason. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R002`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R003`.
 - **SC-002**: every state-changing tool is served destructive with the approval marker; no state-changing tool is served read-only. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R004`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R005`.
 - **SC-003**: each operating system row answers the same call shape inside its own budget. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R006`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R007`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R008`.
-- **SC-004**: the p50 and p95 latency of each phase (observe, decide, act, verify) stays at or below the numeric target of its measurement row. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012`.
+- **SC-004**: the p50 and p95 latency of each phase (observe, decide, act, verify), computed by the nearest-rank method (the value at rank `ceil(p/100 × N)` of the sorted samples, 1-based), stays at or below the numeric target of its measurement row. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012`.
 
 ## Assumptions
 
