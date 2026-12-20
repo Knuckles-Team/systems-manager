@@ -78,7 +78,7 @@ def register_storage_health_tools(mcp: FastMCP) -> None:
         tags={"gated", "observability", "granular", "storage_health", "split-action"},
         annotations={
             "title": "Smart",
-            "readOnlyHint": False,
+            "readOnlyHint": True,
             "destructiveHint": False,
             "idempotentHint": False,
             "openWorldHint": False,
@@ -96,7 +96,7 @@ def register_storage_health_tools(mcp: FastMCP) -> None:
         tags={"gated", "observability", "granular", "storage_health", "split-action"},
         annotations={
             "title": "Faults",
-            "readOnlyHint": False,
+            "readOnlyHint": True,
             "destructiveHint": False,
             "idempotentHint": False,
             "openWorldHint": False,
@@ -114,7 +114,7 @@ def register_storage_health_tools(mcp: FastMCP) -> None:
         tags={"gated", "observability", "granular", "storage_health", "split-action"},
         annotations={
             "title": "Raid",
-            "readOnlyHint": False,
+            "readOnlyHint": True,
             "destructiveHint": False,
             "idempotentHint": False,
             "openWorldHint": False,
@@ -132,7 +132,7 @@ def register_storage_health_tools(mcp: FastMCP) -> None:
         tags={"gated", "observability", "granular", "storage_health", "split-action"},
         annotations={
             "title": "Report",
-            "readOnlyHint": False,
+            "readOnlyHint": True,
             "destructiveHint": False,
             "idempotentHint": False,
             "openWorldHint": False,

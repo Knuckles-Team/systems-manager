@@ -6,6 +6,24 @@ from scion_sdk.mcp.context import ctx_log
 from systems_manager.confirmation import require_approval
 from systems_manager.os_provider import get_os_provider
 from systems_manager.routed import call_routed
+from systems_manager.tool_models import (
+    DISK_FIELDS,
+    KERNEL_MODULE_FIELDS,
+    LOG_FIELDS,
+    MEMORY_FIELDS,
+    NETWORK_CONNECTION_FIELDS,
+    PROCESS_DETAIL_FIELDS,
+    SERVICE_FIELDS,
+    SNAPSHOT_FIELDS,
+    KernelModulesResult,
+    NetworkConnectionsResult,
+    ProcessDetailsResult,
+    ServicesResult,
+    SystemLogsResult,
+    SystemSnapshotResult,
+    pick_fields,
+    pick_rows,
+)
 
 logger = get_logger("OSProviderTools")
 
@@ -17,11 +35,12 @@ def register_os_provider_tools(mcp: FastMCP):
     CONCEPT:SM-OS.deployment.abstracted-os-provider: Abstracted OS Provider
     """
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         annotations={
             "title": "Get Process Details",
-            "readOnlyHint": True,
-            "destructiveHint": False,
+            "readOnlyHint": False,
+            "destructiveHint": True,
             "idempotentHint": True,
             "openWorldHint": False,
         },
@@ -33,9 +52,13 @@ def register_os_provider_tools(mcp: FastMCP):
             description="Optional PID to get details for. If empty, lists all processes.",
         ),
         ctx: Context | None = Field(description="MCP context", default=None),
-    ) -> dict:
+    ) -> ProcessDetailsResult:
         """
         Retrieves deep cross-platform process details (threads, modules, memory).
+
+        Value-bearing: the command line of a process can carry secret-capable
+        arguments, so the tool is declared destructive and its response is a
+        closed allowlist model (Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010).
 
         CONCEPT:SM-OS.deployment.deep-introspection-telemetry: Deep Introspection Telemetry
         """
@@ -48,11 +71,15 @@ def register_os_provider_tools(mcp: FastMCP):
         try:
             provider = get_os_provider()
             processes = provider.get_process_details(pid)
-            return {"success": True, "processes": processes}
+            return {
+                "success": True,
+                "processes": pick_rows(processes, PROCESS_DETAIL_FIELDS),
+            }
         except Exception:
             await ctx_log(ctx, "Process discovery failed", logger=logger, level="error")
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         annotations={
             "title": "Get Network Connections",
@@ -65,9 +92,12 @@ def register_os_provider_tools(mcp: FastMCP):
     )
     async def get_network_connections(
         ctx: Context | None = Field(description="MCP context", default=None),
-    ) -> dict:
+    ) -> NetworkConnectionsResult:
         """
         Maps active TCP/UDP endpoints directly to owning processes.
+
+        The response is a closed allowlist model of fixed fields
+        (Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010).
 
         CONCEPT:SM-OS.deployment.deep-introspection-telemetry: Deep Introspection Telemetry
         """
@@ -75,11 +105,15 @@ def register_os_provider_tools(mcp: FastMCP):
         try:
             provider = get_os_provider()
             connections = provider.get_network_connections()
-            return {"success": True, "connections": connections}
+            return {
+                "success": True,
+                "connections": pick_rows(connections, NETWORK_CONNECTION_FIELDS),
+            }
         except Exception:
             await ctx_log(ctx, "Network discovery failed", logger=logger, level="error")
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         annotations={
             "title": "Capture System Snapshot",
@@ -92,21 +126,29 @@ def register_os_provider_tools(mcp: FastMCP):
     )
     async def capture_system_snapshot(
         ctx: Context | None = Field(description="MCP context", default=None),
-    ) -> dict:
+    ) -> SystemSnapshotResult:
         """
         Takes a point-in-time snapshot of the system state (CPU, RAM, Processes).
+
+        The response is a closed allowlist model of fixed fields
+        (Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010).
 
         CONCEPT:SM-OS.deployment.deep-introspection-telemetry: Deep Introspection Telemetry
         """
         await ctx_log(ctx, "Capturing system snapshot", logger=logger, level="debug")
         try:
             provider = get_os_provider()
-            snapshot = provider.capture_system_snapshot()
+            snapshot = pick_fields(provider.capture_system_snapshot(), SNAPSHOT_FIELDS)
+            if isinstance(snapshot.get("memory"), dict):
+                snapshot["memory"] = pick_fields(snapshot["memory"], MEMORY_FIELDS)
+            if isinstance(snapshot.get("disk"), dict):
+                snapshot["disk"] = pick_fields(snapshot["disk"], DISK_FIELDS)
             return {"success": True, "snapshot": snapshot}
         except Exception:
             await ctx_log(ctx, "Snapshot capture failed", logger=logger, level="error")
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         annotations={
             "title": "List Services",
@@ -119,9 +161,12 @@ def register_os_provider_tools(mcp: FastMCP):
     )
     async def list_services(
         ctx: Context | None = Field(description="MCP context", default=None),
-    ) -> dict:
+    ) -> ServicesResult:
         """
         Cross-platform service enumeration (systemctl or Get-Service).
+
+        The response is a closed allowlist model of fixed fields
+        (Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010).
 
         CONCEPT:SM-OS.deployment.package-service-mutation: Package & Service Mutation
         """
@@ -129,7 +174,7 @@ def register_os_provider_tools(mcp: FastMCP):
         try:
             provider = get_os_provider()
             services = provider.list_services()
-            return {"success": True, "services": services}
+            return {"success": True, "services": pick_rows(services, SERVICE_FIELDS)}
         except Exception:
             await ctx_log(ctx, "Service discovery failed", logger=logger, level="error")
             return {"success": False, "error": "Operation failed"}
@@ -179,6 +224,7 @@ def register_os_provider_tools(mcp: FastMCP):
             await ctx_log(ctx, "Service operation failed", logger=logger, level="error")
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="manage_service_start",
         description="Start a system service. Asks for confirmation first.",
@@ -209,6 +255,7 @@ def register_os_provider_tools(mcp: FastMCP):
             {"service_name": service_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="manage_service_stop",
         description="Stop a system service. Asks for confirmation first.",
@@ -239,6 +286,7 @@ def register_os_provider_tools(mcp: FastMCP):
             {"service_name": service_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="manage_service_restart",
         description="Restart a system service. Asks for confirmation first.",
@@ -269,6 +317,7 @@ def register_os_provider_tools(mcp: FastMCP):
             {"service_name": service_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="manage_service_enable",
         description="Enable at boot a system service. Asks for confirmation first.",
@@ -299,6 +348,7 @@ def register_os_provider_tools(mcp: FastMCP):
             {"service_name": service_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="manage_service_disable",
         description="Disable at boot a system service. Asks for confirmation first.",
@@ -329,6 +379,7 @@ def register_os_provider_tools(mcp: FastMCP):
             {"service_name": service_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         annotations={
             "title": "List Kernel Modules",
@@ -341,9 +392,13 @@ def register_os_provider_tools(mcp: FastMCP):
     )
     async def list_kernel_modules(
         ctx: Context | None = Field(description="MCP context", default=None),
-    ) -> dict:
+    ) -> KernelModulesResult:
         """
         List loaded drivers/modules (lsmod or driverquery).
+
+        The response is a closed allowlist model of fixed fields; the OS-defined
+        driver columns are allowlisted so a new upstream column cannot leak
+        (Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010).
 
         CONCEPT:SM-OS.deployment.deep-introspection-telemetry: Deep Introspection Telemetry
         """
@@ -351,18 +406,22 @@ def register_os_provider_tools(mcp: FastMCP):
         try:
             provider = get_os_provider()
             modules = provider.list_kernel_modules()
-            return {"success": True, "modules": modules}
+            return {
+                "success": True,
+                "modules": pick_rows(modules, KERNEL_MODULE_FIELDS),
+            }
         except Exception:
             await ctx_log(
                 ctx, "Kernel module discovery failed", logger=logger, level="error"
             )
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         annotations={
             "title": "Query System Logs",
-            "readOnlyHint": True,
-            "destructiveHint": False,
+            "readOnlyHint": False,
+            "destructiveHint": True,
             "idempotentHint": True,
             "openWorldHint": False,
         },
@@ -371,9 +430,13 @@ def register_os_provider_tools(mcp: FastMCP):
     async def query_system_logs(
         limit: int = Field(default=50, description="Max number of events to fetch"),
         ctx: Context | None = Field(description="MCP context", default=None),
-    ) -> dict:
+    ) -> SystemLogsResult:
         """
         Cross-platform log querying (journalctl or Get-WinEvent).
+
+        Value-bearing: a log message is free-form text that can quote a secret,
+        so the tool is declared destructive and its response is a closed
+        allowlist model (Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010).
 
         CONCEPT:SM-OS.deployment.deep-introspection-telemetry: Deep Introspection Telemetry
         """
@@ -383,11 +446,12 @@ def register_os_provider_tools(mcp: FastMCP):
         try:
             provider = get_os_provider()
             logs = provider.query_system_logs(limit)
-            return {"success": True, "logs": logs}
+            return {"success": True, "logs": pick_rows(logs, LOG_FIELDS)}
         except Exception:
             await ctx_log(ctx, "System log query failed", logger=logger, level="error")
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         annotations={
             "title": "Start System Trace",
@@ -433,6 +497,7 @@ def register_os_provider_tools(mcp: FastMCP):
             await ctx_log(ctx, "Trace start failed", logger=logger, level="error")
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         annotations={
             "title": "Stop System Trace",
