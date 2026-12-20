@@ -1,0 +1,16 @@
+# CONN-SYSTEMS-MANAGER-COMPUTER-USE — Implementation tasks
+
+Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requirements.md](requirements.md).
+
+- [ ] T001 [US1] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R001 serve the computer-use tool surface: the planned `systems_manager/computer_use/tools.py` registers the observation and action tools on the SDK-built server through `register_connector_tools`; bind `tests/test_computer_use_surface.py::test_the_computer_use_tools_are_served`.
+- [ ] T002 [US1] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R002 build the observation path and the state registry: typed observations per surface, fixed-length opaque state ids, session-scoped in-process registry; bind `tests/test_computer_use_state_ids.py::test_an_observation_issues_its_state_id`.
+- [ ] T003 [US1] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R003 build the action gate: the carried state id check, the `STALE_OBSERVATION` refusal, the approval-record check with `APPROVAL_REQUIRED`, and the input post only after both pass; bind `tests/test_computer_use_staleness.py::test_a_stale_state_id_is_refused`.
+- [ ] T004 [US1] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R004 serve every observation tool read-only with the existing annotation pattern; bind `tests/test_computer_use_annotations.py::test_observation_tools_are_served_read_only`.
+- [ ] T005 [US1] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R005 serve every state-changing action tool destructive with the approval marker; bind `tests/test_computer_use_annotations.py::test_action_tools_are_served_destructive_with_the_approval_marker`.
+- [ ] T006 [US3] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R006 build the Linux backend: accessibility tree where the desktop provides one, screenshot otherwise, the Linux input path, and the locked-desktop refusal; bind `tests/test_computer_use_linux.py::test_the_linux_row_answers_the_same_call_shape`.
+- [ ] T007 [US3] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R007 build the macOS backend behind the same interface; bind `tests/test_computer_use_macos.py::test_the_macos_row_answers_the_same_call_shape`.
+- [ ] T008 [US3] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R008 build the Windows backend behind the same interface; bind `tests/test_computer_use_windows.py::test_the_windows_row_answers_the_same_call_shape`.
+- [ ] T009 [US4] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R009 build the browser surface module over the headless browser driver dependency; bind `tests/test_computer_use_browser.py::test_browser_navigation_returns_an_observation`.
+- [ ] T010 [US4] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R010 build the terminal surface module: the bound `limit_ms` field, the timed-out observation, and the secret-bearing output redaction by default; bind `tests/test_computer_use_terminal.py::test_terminal_output_returns_as_an_observation`.
+- [ ] T011 [US1] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011 write the phase-cap measurement test and fail the gate above the p50 and p95 caps of the row; bind `tests/test_computer_use_phase_caps.py::test_the_phase_caps_hold`.
+- [ ] T012 [US1] CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012 write the decide-budget measurement test and fail the gate above the row's budget; bind `tests/test_computer_use_decide_budget.py::test_the_decide_budget_holds`.
