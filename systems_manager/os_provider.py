@@ -3,7 +3,10 @@ import json
 import logging
 import os
 import platform
+import re
 import subprocess
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -99,8 +102,42 @@ class OSProvider(abc.ABC):
         pass
 
     @abc.abstractmethod
-    def manage_service(self, service_name: str, action: str) -> dict[str, Any]:
-        pass
+    def service_command(self, service_name: str, action: str) -> list[str] | None:
+        """The argument vector of one service action, or None when unsupported."""
+
+    def manage_service(
+        self,
+        service_name: str,
+        action: str,
+        *,
+        run: Callable[..., dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Run one service action and answer with the same fields everywhere.
+
+        Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003. The command runs
+        through the managed runner: a fixed executable, a checked service name,
+        a deadline and the privilege rule of the platform.
+        """
+        from systems_manager.systems_manager import run_managed_command
+
+        action = action.lower()
+        if not re.fullmatch(r"[A-Za-z0-9_.@:][A-Za-z0-9_.@:-]{0,255}", service_name):
+            raise ValueError("Invalid service name")
+        command = self.service_command(service_name, action)
+        if command is None:
+            return self.unsupported_action(service_name, action)
+        runner = run or partial(run_managed_command, logger=logger)
+        outcome = runner(command, elevated=True, capture_output=True)
+        result = {
+            "success": outcome["success"],
+            "action": action,
+            "service": service_name,
+            "stdout": outcome.get("stdout", ""),
+            "stderr": outcome.get("stderr", ""),
+        }
+        if not outcome["success"]:
+            result["error"] = outcome.get("error", "Managed command failed")
+        return result
 
     @abc.abstractmethod
     def list_kernel_modules(self) -> list[dict[str, Any]]:
@@ -166,26 +203,10 @@ class LinuxProvider(OSProvider):
         except Exception as e:
             return [{"error": f"Failed to list services: {e}"}]
 
-    #: The systemctl verbs this provider maps (CONN-...-R003: one schema,
-    #: typed refusal outside this set, no command for a refused action).
-    _ACTIONS = frozenset({"start", "stop", "restart", "enable", "disable"})
-
-    def manage_service(self, service_name: str, action: str) -> dict[str, Any]:
-        action_key = action.lower()
-        if action_key not in self._ACTIONS:
-            return self.unsupported_action(service_name, action)
-        try:
-            cmd = ["sudo", "systemctl", action_key, service_name]
-            result = subprocess.run(cmd, capture_output=True, text=True)
-            return {
-                "success": result.returncode == 0,
-                "action": action_key,
-                "service": service_name,
-                "stdout": result.stdout,
-                "stderr": result.stderr,
-            }
-        except Exception as e:
-            return {"success": False, "error": str(e)}
+    def service_command(self, service_name: str, action: str) -> list[str] | None:
+        if action not in {"start", "stop", "restart", "enable", "disable"}:
+            return None
+        return ["systemctl", action, service_name]
 
     def list_kernel_modules(self) -> list[dict[str, Any]]:
         try:
@@ -257,34 +278,24 @@ class WindowsProvider(OSProvider):
             return [res]  # single item
         return [res]
 
-    #: The service cmdlets this provider maps to the Windows service control
-    #: manager (CONN-...-R003: one schema, typed refusal outside this set).
-    _ACTIONS = {
-        "start": "Start-Service",
-        "stop": "Stop-Service",
-        "restart": "Restart-Service",
-        "suspend": "Suspend-Service",
-        "resume": "Resume-Service",
-    }
-
-    def manage_service(self, service_name: str, action: str) -> dict[str, Any]:
-        # map common systemd actions to powershell
-        action_key = action.lower()
-        ps_action = self._ACTIONS.get(action_key)
-        if ps_action is None:
-            return self.unsupported_action(service_name, action)
-        try:
-            cmd = ["powershell", "-Command", f"{ps_action} -Name {service_name}"]
-            result = subprocess.run(cmd, capture_output=True, text=True)
-            return {
-                "success": result.returncode == 0,
-                "action": action_key,
-                "service": service_name,
-                "stdout": result.stdout,
-                "stderr": result.stderr,
-            }
-        except Exception as e:
-            return {"success": False, "error": str(e)}
+    def service_command(self, service_name: str, action: str) -> list[str] | None:
+        name = f"-Name '{service_name}'"
+        script = {
+            "start": f"Start-Service {name}",
+            "stop": f"Stop-Service {name} -Force",
+            "restart": f"Restart-Service {name} -Force",
+            "enable": f"Set-Service {name} -StartupType Automatic",
+            "disable": f"Set-Service {name} -StartupType Disabled",
+        }.get(action)
+        if script is None:
+            return None
+        return [
+            "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            script,
+        ]
 
     def list_kernel_modules(self) -> list[dict[str, Any]]:
         # Using driverquery on Windows
@@ -355,15 +366,6 @@ class DarwinProvider(OSProvider):
     (CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003).
     """
 
-    #: The launchctl verbs this provider maps (the lifecycle actions only).
-    _ACTIONS = frozenset({"start", "stop", "restart"})
-
-    def _service_command(self, service_name: str, action: str) -> list[str]:
-        if action == "restart":
-            # launchctl has no restart verb; kickstart -k restarts in place.
-            return ["launchctl", "kickstart", "-k", service_name]
-        return ["launchctl", action, service_name]
-
     def list_services(self) -> list[dict[str, Any]]:
         try:
             cmd = ["launchctl", "list"]
@@ -375,30 +377,20 @@ class DarwinProvider(OSProvider):
                     services.append(
                         {
                             "name": parts[2],
-                            "state": parts[1] if parts[1] != "-" else "unknown",
-                            "pid": parts[0] if parts[0] != "-" else None,
+                            "active": "inactive" if parts[0] == "-" else "active",
                         }
                     )
             return services
         except Exception as e:
             return [{"error": f"Failed to list services: {e}"}]
 
-    def manage_service(self, service_name: str, action: str) -> dict[str, Any]:
-        action_key = action.lower()
-        if action_key not in self._ACTIONS:
-            return self.unsupported_action(service_name, action)
-        try:
-            cmd = self._service_command(service_name, action_key)
-            result = subprocess.run(cmd, capture_output=True, text=True)
-            return {
-                "success": result.returncode == 0,
-                "action": action_key,
-                "service": service_name,
-                "stdout": result.stdout,
-                "stderr": result.stderr,
-            }
-        except Exception as e:
-            return {"success": False, "error": str(e)}
+    def service_command(self, service_name: str, action: str) -> list[str] | None:
+        if action == "restart":
+            # launchctl has no restart verb; kickstart needs the domain target.
+            return ["launchctl", "kickstart", "-k", f"system/{service_name}"]
+        if action in {"start", "stop"}:
+            return ["launchctl", action, service_name]
+        return None
 
     def list_kernel_modules(self) -> list[dict[str, Any]]:
         try:
@@ -423,7 +415,15 @@ class DarwinProvider(OSProvider):
                 entries = [entries]
             if not isinstance(entries, list):
                 return []
-            return entries[-limit:]
+            return [
+                {
+                    "Message": entry.get("eventMessage"),
+                    "TimeCreated": entry.get("timestamp"),
+                    "LevelDisplayName": entry.get("messageType"),
+                    "ProviderName": entry.get("subsystem"),
+                }
+                for entry in entries[-limit:]
+            ]
         except Exception as e:
             return [{"error": f"Failed to query system logs: {e}"}]
 

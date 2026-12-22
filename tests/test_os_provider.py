@@ -170,22 +170,22 @@ def test_linux_provider_list_services():
 def test_linux_provider_manage_service():
     """Test Linux-specific manage_service using systemctl."""
     provider = LinuxProvider()
+    run = MagicMock(return_value={"success": True, "stdout": "done", "stderr": ""})
 
-    with patch("subprocess.run") as mock_run:
-        mock_run.return_value = MagicMock(returncode=0, stdout="done", stderr="")
-        res = provider.manage_service("ssh", "restart")
-        assert res["success"] is True
-        assert res["action"] == "restart"
-        assert res["service"] == "ssh"
-        mock_run.assert_called_with(
-            ["sudo", "systemctl", "restart", "ssh"], capture_output=True, text=True
-        )
+    res = provider.manage_service("ssh", "restart", run=run)
+    assert res["success"] is True
+    assert res["action"] == "restart"
+    assert res["service"] == "ssh"
+    assert res["stdout"] == "done"
+    run.assert_called_once_with(
+        ["systemctl", "restart", "ssh"], elevated=True, capture_output=True
+    )
 
-    # Exception path
-    with patch("subprocess.run", side_effect=Exception("Timeout")):
-        res_err = provider.manage_service("ssh", "restart")
-        assert res_err["success"] is False
-        assert "Timeout" in res_err["error"]
+    # Failure path
+    run.return_value = {"success": False, "error": "Timeout"}
+    res_err = provider.manage_service("ssh", "restart", run=run)
+    assert res_err["success"] is False
+    assert "Timeout" in res_err["error"]
 
 
 def test_linux_provider_list_kernel_modules():
@@ -307,24 +307,28 @@ def test_windows_provider_list_services():
 def test_windows_provider_manage_service():
     """Test Windows manage_service with action mapping."""
     provider = WindowsProvider()
+    run = MagicMock(return_value={"success": True, "stdout": "Stopped", "stderr": ""})
 
-    with patch("subprocess.run") as mock_run:
-        mock_run.return_value = MagicMock(returncode=0, stdout="Stopped", stderr="")
-        res = provider.manage_service("wuauserv", "stop")
+    for action, script in (
+        ("stop", "Stop-Service -Name 'wuauserv' -Force"),
+        ("enable", "Set-Service -Name 'wuauserv' -StartupType Automatic"),
+        ("disable", "Set-Service -Name 'wuauserv' -StartupType Disabled"),
+    ):
+        res = provider.manage_service("wuauserv", action, run=run)
         assert res["success"] is True
-        assert res["action"] == "stop"
+        assert res["action"] == action
         assert res["service"] == "wuauserv"
-        mock_run.assert_called_with(
-            ["powershell", "-Command", "Stop-Service -Name wuauserv"],
+        run.assert_called_with(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+            elevated=True,
             capture_output=True,
-            text=True,
         )
 
-    # Exception path
-    with patch("subprocess.run", side_effect=Exception("Access denied")):
-        res_err = provider.manage_service("wuauserv", "start")
-        assert res_err["success"] is False
-        assert "Access denied" in res_err["error"]
+    # Failure path
+    run.return_value = {"success": False, "error": "Access denied"}
+    res_err = provider.manage_service("wuauserv", "start", run=run)
+    assert res_err["success"] is False
+    assert "Access denied" in res_err["error"]
 
 
 def test_windows_provider_list_kernel_modules():

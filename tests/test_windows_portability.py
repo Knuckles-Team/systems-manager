@@ -12,6 +12,7 @@ from systems_manager import systems_manager as sm
 from systems_manager.systems_manager import NodeManager, filesystem_anchor
 
 
+@pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-IDENTITY-R002")
 def test_package_imports_no_posix_only_modules():
     """No module of the package may import pwd/grp/fcntl/termios/resource."""
     banned = {"pwd", "grp", "fcntl", "termios", "resource"}

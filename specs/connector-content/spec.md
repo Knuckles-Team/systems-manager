@@ -9,6 +9,7 @@ The `systems-manager-mcp` server serves its packaged skills, prompts and ontolog
 ## Delivery mapping
 
 Component: systems-manager connector
+Part: conn.infra.systems-manager — systems-manager
 
 Code: ../../systems_manager/__init__.py
 
@@ -93,3 +94,34 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 | FR-003 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003` | plan.md Production caller chain | T-003 | systems_manager/mcp_server.py::sm_service_operations |
 | FR-004 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004` | plan.md Production caller chain | T-004 | tests/test_workspace_tool_served.py::test_tool_reads_root_and_refuses_traversal |
 | FR-005 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005` | plan.md Production caller chain | T-005 | tests/test_ontology_extends_core.py::test_pack_declares_no_core_term |
+
+## Overlap check
+
+- `portainer-agent` and `container-manager-mcp` manage containers and clusters. They do not manage the packages, services or files of a host.
+- `ansible-tower-mcp` runs playbooks on many hosts. It holds no live telemetry of one host.
+- None of them can answer for the host itself, so this connector stays separate and joins them through the machine key.
+
+## Cross-connector use cases
+
+The systems-manager connector's served record classes join with the classes other fleet connectors serve through the identities below. Each competency question joins a class this connector serves with a declared core class the fleet's queries read.
+
+### CQ-1 Which served hardware node records do the fleet's machine queries cover?
+
+- Join keys: the served hardware node identity to the machine catalog it rolls up onto.
+- OWL: :HardwareNode rdfs:subClassOf core:Machine.
+- SHACL: every served hardware node resolves to its declared core:Machine parent.
+- UQL: SELECT ?x WHERE { ?x a systems:HardwareNode }.
+
+### CQ-2 Which served disk volume records do the fleet's storage container queries cover?
+
+- Join keys: the served disk volume identity to the storage container catalog it rolls up onto.
+- OWL: :DiskVolume rdfs:subClassOf core:StorageContainer.
+- SHACL: every served disk volume resolves to its declared core:StorageContainer parent.
+- UQL: SELECT ?x WHERE { ?x a systems:DiskVolume }.
+
+### CQ-3 Which served system service records do the fleet's configuration item queries cover?
+
+- Join keys: the served system service identity to the configuration item catalog it rolls up onto.
+- OWL: :SystemService rdfs:subClassOf core:ConfigurationItem.
+- SHACL: every served system service resolves to its declared core:ConfigurationItem parent.
+- UQL: SELECT ?x WHERE { ?x a systems:SystemService }.

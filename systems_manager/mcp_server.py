@@ -3,8 +3,10 @@ import argparse
 import asyncio
 import ipaddress
 import logging
+import platform
 import re
 import sys
+import time
 import warnings
 import weakref
 from collections.abc import Callable
@@ -50,12 +52,23 @@ from systems_manager.os_provider_tools import register_os_provider_tools
 from systems_manager.routed import call_routed
 from systems_manager.storage_tools import register_storage_health_tools
 from systems_manager.systems_manager import (
+    DarwinServiceManager,
     FirewallRuleSpec,
     SystemsManagerBase,
     WindowsManager,
     detect_and_create_manager,
     filesystem_anchor,
     resolve_managed_path,
+)
+from systems_manager.tool_effects import declare_tool_effects
+from systems_manager.tool_models import (
+    BOUNDARY_FIELDS,
+    CAPABILITY_FIELDS,
+    MANAGED_ROOT_FIELDS,
+    POLICY_FIELDS,
+    HealthStatus,
+    ManagementCapabilities,
+    pick_fields,
 )
 
 logging.basicConfig(
@@ -284,6 +297,7 @@ def _classify_tool(name: str, arguments: dict[str, Any]) -> str:
         "list_services",
         "list_kernel_modules",
         "query_system_logs",
+        "workspace_read",
     }:
         return "sensitive-read"
     if name in {"start_system_trace", "stop_system_trace"}:
@@ -484,6 +498,7 @@ _ALL_CLASSIFIED_TOOLS = frozenset(
         "sm_agent_scheduler_operations",
         "sm_agent_watchdog_operations",
         "systems_ingest_host",
+        "workspace_read",
         *_SPLIT_TOOLS,
         *_SERVICE_TOOLS,
         # Meristem intent verbs: find/ask read; act routes governed writes.
@@ -494,13 +509,33 @@ _ALL_CLASSIFIED_TOOLS = frozenset(
 )
 
 
+#: When this server process loaded its surface.
+_STARTED_AT = time.monotonic()
+
+
+def _service_manager() -> Any:
+    """The manager of the service operations; macOS has these operations only."""
+    if platform.system() == "Darwin":
+        return DarwinServiceManager()
+    return detect_and_create_manager()
+
+
 def register_misc_tools(mcp: FastMCP) -> None:
     """Register non-destructive discovery and readiness tools."""
 
-    @mcp.tool(annotations={"title": "Health Check"})
-    async def health_check() -> str:
-        return "OK"
+    @mcp.tool(annotations={"title": "Health Check", "readOnlyHint": True})
+    async def health_check() -> HealthStatus:
+        """Report that this server answers, and for how long it has run.
 
+        Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010. The state of the host
+        is in ``sm_system_system_health_check``.
+        """
+        return {
+            "status": "ok",
+            "uptime_seconds": round(time.monotonic() - _STARTED_AT, 3),
+        }
+
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         annotations={
             "title": "Get Management Capabilities",
@@ -510,7 +545,7 @@ def register_misc_tools(mcp: FastMCP) -> None:
             "openWorldHint": False,
         }
     )
-    async def get_management_capabilities() -> dict[str, Any]:
+    async def get_management_capabilities() -> ManagementCapabilities:
         root_configured = bool(
             str(setting("SYSTEMS_MANAGER_FILESYSTEM_ROOT", "")).strip()
         )
@@ -533,33 +568,69 @@ def register_misc_tools(mcp: FastMCP) -> None:
                 "System manager capability detection failed: %s",
                 type(exc).__name__,
             )
-        return {
-            "success": True,
-            "manager": manager_name,
-            "managed_root": {
-                "configured": root_configured,
-                "accessible": root_accessible,
-                "path_disclosed": False,
+        return pick_fields(
+            {
+                "success": True,
+                "manager": manager_name,
+                "managed_root": pick_fields(
+                    {
+                        "configured": root_configured,
+                        "accessible": root_accessible,
+                        "path_disclosed": False,
+                    },
+                    MANAGED_ROOT_FIELDS,
+                ),
+                "policy": pick_fields(
+                    {
+                        "host_mutations": to_boolean(
+                            setting("SYSTEMS_MANAGER_ALLOW_HOST_MUTATIONS", False)
+                        ),
+                        "filesystem_mutations": to_boolean(
+                            setting("SYSTEMS_MANAGER_ALLOW_FILESYSTEM_MUTATIONS", False)
+                        ),
+                        "sensitive_reads": to_boolean(
+                            setting("SYSTEMS_MANAGER_ALLOW_SENSITIVE_READS", False)
+                        ),
+                        "network_probes": to_boolean(
+                            setting("SYSTEMS_MANAGER_ALLOW_NETWORK_PROBES", False)
+                        ),
+                        "per_operation_approval_required": True,
+                        "mutations_serialized": True,
+                        "blocking_operation_limit": _MAX_BLOCKING_OPERATIONS,
+                    },
+                    POLICY_FIELDS,
+                ),
+                "transport_boundary": pick_fields(
+                    dict(_SERVER_BOUNDARY_STATUS), BOUNDARY_FIELDS
+                ),
             },
-            "policy": {
-                "host_mutations": to_boolean(
-                    setting("SYSTEMS_MANAGER_ALLOW_HOST_MUTATIONS", False)
-                ),
-                "filesystem_mutations": to_boolean(
-                    setting("SYSTEMS_MANAGER_ALLOW_FILESYSTEM_MUTATIONS", False)
-                ),
-                "sensitive_reads": to_boolean(
-                    setting("SYSTEMS_MANAGER_ALLOW_SENSITIVE_READS", False)
-                ),
-                "network_probes": to_boolean(
-                    setting("SYSTEMS_MANAGER_ALLOW_NETWORK_PROBES", False)
-                ),
-                "per_operation_approval_required": True,
-                "mutations_serialized": True,
-                "blocking_operation_limit": _MAX_BLOCKING_OPERATIONS,
-            },
-            "transport_boundary": dict(_SERVER_BOUNDARY_STATUS),
-        }
+            CAPABILITY_FIELDS,
+        )
+
+
+def register_workspace_tools(mcp: FastMCP) -> None:
+    """Register the SDK workspace reader when a workspace root is configured.
+
+    CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004: the config key
+    ``SYSTEMS_MANAGER_WORKSPACE_ROOT`` has no default; when it is missing the
+    registration is skipped and no workspace tool is served. The reader is the
+    SDK's: its per-file refusals and its traversal refusal are reused as is,
+    and the request's ``root_authority`` must name this connector.
+    """
+    root = (setting("SYSTEMS_MANAGER_WORKSPACE_ROOT", "") or "").strip()
+    if not root:
+        return
+    from pathlib import Path
+
+    from scion_sdk.adapters.workspace_reader import (
+        WorkspaceReader,
+        register_workspace_tool,
+    )
+
+    register_workspace_tool(
+        mcp,
+        WorkspaceReader(root=Path(root), authority="systems-manager"),
+    )
 
 
 def get_mcp_instance() -> tuple[argparse.Namespace, FastMCP, list[Any]]:
@@ -769,6 +840,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         except Exception:
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_install_applications",
         description="Install applications (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -801,6 +873,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"packages": packages, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_update",
         description="Update (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -830,6 +903,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_reboot",
         description="Reboot (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -859,6 +933,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_clean",
         description="Clean (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -886,6 +961,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             _sm_system_operations_routed, "clean", {"confirm": confirm, "ctx": ctx}
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_optimize",
         description="Optimize (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -913,6 +989,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             _sm_system_operations_routed, "optimize", {"confirm": confirm, "ctx": ctx}
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_install_python_modules",
         description="Install python modules (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -1174,6 +1251,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"env_var": env_var, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_clean_temp_files",
         description="Clean temp files (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -1203,6 +1281,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_clean_package_cache",
         description="Clean package cache (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -1252,6 +1331,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             _sm_system_operations_routed, "list_windows_features", {"ctx": ctx}
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_enable_windows_features",
         description="Enable windows features (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -1282,6 +1362,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"feature_name": feature_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_disable_windows_features",
         description="Disable windows features (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -1312,6 +1393,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"feature_name": feature_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_add_repository",
         description="Add repository (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -1342,6 +1424,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"repository": repository, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_system_install_local_package",
         description="Install local package (sm_system_operations). System operations for managing packages, system health, and updates",
@@ -1392,7 +1475,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         if isinstance(resolved, dict):
             return resolved
         action = resolved
-        manager = detect_and_create_manager()
+        manager = _service_manager()
         await ctx_log(
             ctx,
             f"sm_service_operations: {action}",
@@ -1476,6 +1559,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"service_name": service_name, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_service_start_service",
         description="Start service (sm_service_operations). Operations for managing system services",
@@ -1506,6 +1590,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"service_name": service_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_service_stop_service",
         description="Stop service (sm_service_operations). Operations for managing system services",
@@ -1536,6 +1621,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"service_name": service_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_service_restart_service",
         description="Restart service (sm_service_operations). Operations for managing system services",
@@ -1566,6 +1652,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"service_name": service_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_service_enable_service",
         description="Enable service (sm_service_operations). Operations for managing system services",
@@ -1596,6 +1683,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"service_name": service_name, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_service_disable_service",
         description="Disable service (sm_service_operations). Operations for managing system services",
@@ -1681,6 +1769,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         except Exception:
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_process_kill_process",
         description="Kill process (sm_process_operations). Operations for managing system processes",
@@ -2127,6 +2216,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         except Exception:
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_file_manage_file",
         description="Manage file (sm_file_operations). Operations for file and log management",
@@ -2169,14 +2259,15 @@ def register_connector_tools(context: RegistrationContext) -> None:
             },
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_file_get_system_logs",
         description="Get system logs (sm_file_operations). Operations for file and log management",
         tags={"split-action"},
         annotations={
             "title": "Get System Logs",
-            "readOnlyHint": True,
-            "destructiveHint": False,
+            "readOnlyHint": False,
+            "destructiveHint": True,
             "idempotentHint": True,
             "openWorldHint": True,
         },
@@ -2190,14 +2281,15 @@ def register_connector_tools(context: RegistrationContext) -> None:
             _sm_file_operations_routed, "get_system_logs", {"lines": lines, "ctx": ctx}
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_file_tail_log_file",
         description="Tail log file (sm_file_operations). Operations for file and log management",
         tags={"split-action"},
         annotations={
             "title": "Tail Log File",
-            "readOnlyHint": True,
-            "destructiveHint": False,
+            "readOnlyHint": False,
+            "destructiveHint": True,
             "idempotentHint": True,
             "openWorldHint": True,
         },
@@ -2263,14 +2355,15 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"filepath": filepath, "pattern": pattern, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_file_grep_files",
         description="Grep files (sm_file_operations). Operations for file and log management",
         tags={"split-action"},
         annotations={
             "title": "Grep Files",
-            "readOnlyHint": True,
-            "destructiveHint": False,
+            "readOnlyHint": False,
+            "destructiveHint": True,
             "idempotentHint": True,
             "openWorldHint": True,
         },
@@ -2343,6 +2436,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         except Exception:
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_cron_remove_cron_job",
         description="Remove cron job (sm_cron_operations). Operations for cron jobs",
@@ -2479,6 +2573,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             _sm_firewall_operations_routed, "get_firewall_status", {"ctx": ctx}
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_firewall_add_firewall_rule",
         description="Add firewall rule (sm_firewall_operations). Operations for firewall management",
@@ -2511,6 +2606,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"rule": rule, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_firewall_remove_firewall_rule",
         description="Remove firewall rule (sm_firewall_operations). Operations for firewall management",
@@ -2608,6 +2704,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         except Exception:
             return {"success": False, "error": "Operation failed"}
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_advanced_add_authorized_key",
         description="Add authorized key (sm_advanced_operations). Operations for SSH and specialized managers",
@@ -2638,6 +2735,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"public_key": public_key, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_advanced_install_uv",
         description="Install uv (sm_advanced_operations). Operations for SSH and specialized managers",
@@ -2667,6 +2765,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_advanced_create_venv",
         description="Create venv (sm_advanced_operations). Operations for SSH and specialized managers",
@@ -2698,6 +2797,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"path": path, "version": version, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_advanced_install_package",
         description="Install package (sm_advanced_operations). Operations for SSH and specialized managers",
@@ -2729,6 +2829,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"path": path, "package": package, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_advanced_install_nvm",
         description="Install nvm (sm_advanced_operations). Operations for SSH and specialized managers",
@@ -2758,6 +2859,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_advanced_install_node",
         description="Install node (sm_advanced_operations). Operations for SSH and specialized managers",
@@ -2788,6 +2890,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"version": version, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         name="sm_advanced_use_node",
         description="Use node (sm_advanced_operations). Operations for SSH and specialized managers",
@@ -2818,12 +2921,20 @@ def register_connector_tools(context: RegistrationContext) -> None:
             {"version": version, "confirm": confirm, "ctx": ctx},
         )
 
+    # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
         description=(
             "Ingest a keyed host telemetry projection through the governed "
             "ChangeEnvelope boundary as typed HardwareNode, NetworkInterface, "
             "and DiskVolume nodes."
-        )
+        ),
+        annotations={
+            "title": "Ingest Host Telemetry",
+            "readOnlyHint": False,
+            "destructiveHint": True,
+            "idempotentHint": False,
+            "openWorldHint": False,
+        },
     )
     async def systems_ingest_host(
         ctx: Context | None = None,
@@ -2850,6 +2961,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         try:
             os_stats = _as_dict(await run_blocking(manager.get_os_statistics))
             hw_stats = _as_dict(await run_blocking(manager.get_hardware_statistics))
+            system_uuid = await run_blocking(manager.get_system_uuid)
             net = _as_dict(await run_blocking(manager.list_network_interfaces))
             disks = _as_dict(await run_blocking(manager.list_disks))
         except Exception:  # noqa: BLE001 - return a stable content-free failure
@@ -2858,7 +2970,10 @@ def register_connector_tools(context: RegistrationContext) -> None:
         report = {
             "host": None,
             "os": os_stats if isinstance(os_stats, dict) else {},
-            "hardware": hw_stats if isinstance(hw_stats, dict) else {},
+            "hardware": {
+                **(hw_stats if isinstance(hw_stats, dict) else {}),
+                "system_uuid": system_uuid,
+            },
             "interfaces": (
                 (net or {}).get("interfaces") if isinstance(net, dict) else None
             ),
@@ -2873,6 +2988,17 @@ def register_connector_tools(context: RegistrationContext) -> None:
                 "error": "Graph ingestion failed",
             }
         return {"target": "local", "success": True, "ingested": result}
+
+    # The workspace reader registers only when a root is configured
+    # (CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004); its name is classified
+    # above so a configured root never refuses startup. The WORKSPACETOOL
+    # toggle follows the repo's registrar convention.
+    if bool(setting("WORKSPACETOOL", True)):
+        register_workspace_tools(mcp)
+
+    # One declared mechanism: every destructive tool of the explicit effect
+    # table carries the SDK declaration; a missing one refuses startup.
+    declare_tool_effects(mcp)
 
     # Fail closed: any registered tool without a policy class refuses startup.
     assert_tools_classified(mcp, _ALL_CLASSIFIED_TOOLS)

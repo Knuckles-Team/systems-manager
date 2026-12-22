@@ -20,6 +20,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from medulla import engine as _real_engine
 from medulla.generated.source_ingestion import SourceIngestionRequest
+from rdflib import OWL, RDF, RDFS, Graph, URIRef
 from scion_sdk.ingest import AcceptedContract, KnowledgeIngest
 from scion_sdk.machine import OBSERVES_RELATION
 from scion_sdk.manifest.sources import ResourceSpec
@@ -37,8 +38,7 @@ ONTOLOGY = (
 
 CORE = "https://knuckles-team.github.io/ontology/core#"
 PACK = "https://knuckles-team.github.io/ontology/connector/host-systems#"
-SUBCLASS = "http://www.w3.org/2000/01/rdf-schema#subClassOf"
-OWL_IMPORTS = "http://www.w3.org/2002/07/owl#imports"
+INFRA = "https://knuckles-team.github.io/ontology/infrastructure#"
 
 #: A real system UUID from the machine inventory data model's key vectors.
 SYSTEM_UUID = "123e4567-e89b-12d3-a456-426614174000"
@@ -142,91 +142,6 @@ def _report(**hardware: Any) -> dict:
     }
 
 
-# --- the pack graph, parsed from the packaged ontology ----------------------
-
-
-def _triples(text: str) -> list[tuple[str, str, str]]:
-    """IRI triples of the pack: prefixes expanded, literals and comments gone.
-
-    IRIs are masked first so the ``#`` of a core-namespace IRI is never read
-    as a comment, and the ``.`` inside an IRI never splits a statement.
-    """
-    prefixes = {
-        m.group(1).rstrip(":"): m.group(2)
-        for m in re.finditer(r"@prefix\s+(\S*)\s+<([^>]+)>", text)
-    }
-
-    iris: list[str] = []
-
-    def keep(match: re.Match[str]) -> str:
-        iris.append(match.group(1))
-        return f" \x00{len(iris)}\x00 "
-
-    def restore(token: str) -> str:
-        marker = re.fullmatch("\x00(\\d+)\x00", token)
-        return f"<{iris[int(marker.group(1)) - 1]}>" if marker else token
-
-    masked = re.sub(r"<([^>]+)>", keep, text)
-    masked = re.sub(r'"""[^"]*"""', ' "" ', masked)
-    masked = re.sub(r'"[^"]*"', ' "" ', masked)
-    masked = re.sub(r"(?m)#[^\n]*$", "", masked)
-
-    def expand(token: str) -> str | None:
-        token = restore(token)
-        if token.startswith("<") and token.endswith(">"):
-            return token[1:-1]
-        prefix, sep, local = token.partition(":")
-        if sep and prefix in prefixes:
-            return prefixes[prefix] + local
-        if token == "a":
-            return "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
-        return None
-
-    out: list[tuple[str, str, str]] = []
-    for statement in re.split(r"\s\.\s|\s\.$", masked):
-        tokens = statement.replace(";", " ; ").replace(",", " , ").split()
-        subject: str | None = None
-        predicate: str | None = None
-        for token in tokens:
-            if token == ";":
-                predicate = None
-                continue
-            if token == ",":
-                continue
-            iri = expand(token)
-            if iri is None:
-                continue
-            if subject is None:
-                subject = iri
-            elif predicate is None:
-                predicate = iri
-            else:
-                out.append((subject, predicate, iri))
-    return out
-
-
-def _supers(triples: list[tuple[str, str, str]]) -> dict[str, set[str]]:
-    out: dict[str, set[str]] = {}
-    for subject, predicate, obj in triples:
-        if predicate == SUBCLASS:
-            out.setdefault(subject, set()).add(obj)
-    return out
-
-
-def _reaches(supers: dict[str, set[str]], start: str, target: str) -> bool:
-    seen = {start}
-    stack = [start]
-    while stack:
-        current = stack.pop()
-        for parent in supers.get(current, ()):
-            if parent == target:
-                return True
-            if parent not in seen:
-                seen.add(parent)
-                stack.append(parent)
-    return False
-
-
 # --- the bound tests ----------------------------------------------------------
 
 
@@ -237,12 +152,14 @@ async def test_hardware_node_rolls_up_to_machine_and_uuid_observes(
     service, transport = ingest
 
     # The pack's classes roll up to the medulla core classes ...
-    text = ONTOLOGY.read_text()
-    supers = _supers(_triples(text))
-    assert CORE + "Machine" in supers[PACK + "HardwareNode"]
-    assert CORE + "NetworkInterface" in supers[PACK + "NetworkInterface"]
+    graph = Graph().parse(ONTOLOGY, format="turtle")
+    for name, parent in (
+        ("HardwareNode", "Machine"),
+        ("NetworkInterface", "NetworkInterface"),
+    ):
+        assert (URIRef(PACK + name), RDFS.subClassOf, URIRef(CORE + parent)) in graph
     # ... and the pack never imports the core ontology.
-    assert not any(predicate == OWL_IMPORTS for _, predicate, _ in _triples(text))
+    assert not list(graph.triples((None, OWL.imports, None)))
 
     # The HardwareNode resource declares the observes relation.
     hardware = next(entry for entry in RESOURCES if entry["name"] == "HardwareNode")
@@ -289,8 +206,9 @@ async def test_hardware_node_rolls_up_to_machine_and_uuid_observes(
 async def test_roll_up_is_wired_into_the_pack_and_ingest() -> None:
     # The packaged ontology — what the connector pack loads — carries the roll-up.
     packaged = files("systems_manager").joinpath("ontology/systems.ttl")
-    assert "core:Machine" in packaged.read_text()
-    assert "core:NetworkInterface" in packaged.read_text()
+    graph = Graph().parse(data=packaged.read_text(), format="turtle")
+    for name in ("Machine", "NetworkInterface"):
+        assert list(graph.subjects(RDFS.subClassOf, URIRef(CORE + name))), name
 
     # The production caller: the systems_ingest_host MCP tool calls
     # ingest_host_inventory with the telemetry report it gathered.
@@ -305,8 +223,8 @@ async def test_roll_up_is_wired_into_the_pack_and_ingest() -> None:
     manager.get_hardware_statistics.return_value = {
         "cpu_count": 4,
         "memory": {"total": 17179869184},
-        "system_uuid": SYSTEM_UUID,
     }
+    manager.get_system_uuid.return_value = SYSTEM_UUID
     manager.list_network_interfaces.return_value = {"interfaces": []}
     manager.list_disks.return_value = {"disks": []}
 
@@ -331,34 +249,76 @@ async def test_roll_up_is_wired_into_the_pack_and_ingest() -> None:
     assert report["hardware"]["system_uuid"] == SYSTEM_UUID
 
 
+#: The catalog-declared parents the roll-up chain must terminate at.
+DECLARED = {
+    CORE + "Machine",
+    CORE + "NetworkInterface",
+    CORE + "StorageContainer",
+    CORE + "ConfigurationItem",
+    CORE + "SoftwareComponent",
+    INFRA + "Volume",
+    INFRA + "Service",
+}
+
+
 @pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R006.3")
 def test_pack_class_reaches_the_core_machine() -> None:
-    """The ontology roll-up check finds the subclass path from the pack to the core."""
-    text = ONTOLOGY.read_text()
-    triples = _triples(text)
-    supers = _supers(triples)
+    graph = Graph()
+    graph.parse(data=ONTOLOGY.read_text(encoding="utf-8"), format="turtle")
+    classes = {str(s) for s in graph.subjects(RDF.type, OWL.Class)}
+    assert classes, "the packaged ontology declares no classes"
 
-    # A subclass path from the pack's classes to the medulla core classes.
-    assert _reaches(supers, PACK + "HardwareNode", CORE + "Machine")
-    assert _reaches(supers, PACK + "NetworkInterface", CORE + "NetworkInterface")
+    supers: dict[str, set[str]] = {}
+    for sub, sup in graph.subject_objects(RDFS.subClassOf):
+        if isinstance(sub, URIRef) and isinstance(sup, URIRef):
+            supers.setdefault(str(sub), set()).add(str(sup))
 
-    # The core side: both roll-up targets are classes of medulla's machine
-    # ontology (machine-v1.ttl), the authoritative type source the repo's
-    # contract pins. The released engine wheel does not bundle that ontology
-    # yet (the same transition the SDK's own observer test handles by pinning
-    # the engine contract), so the check asserts the contract pin here.
-    contract = (
-        Path(__file__).resolve().parents[1]
-        / "specs"
-        / "connector-content"
-        / "contracts"
-        / "machine-observer.md"
-    ).read_text()
-    assert "machine-v1.ttl" in contract
-    core_targets = {
-        obj
-        for _, predicate, obj in triples
-        if predicate == SUBCLASS and obj.startswith(CORE)
-    }
-    assert CORE + "Machine" in core_targets
-    assert CORE + "NetworkInterface" in core_targets
+    def rolls_up(cls: str) -> bool:
+        seen: set[str] = set()
+        frontier = [cls]
+        while frontier:
+            nxt = frontier.pop()
+            if nxt in DECLARED:
+                return True
+            if nxt not in seen:
+                seen.add(nxt)
+                frontier.extend(supers.get(nxt, ()))
+        return False
+
+    # The engine's orphan rule: every declared class links through a
+    # catalog-declared ancestor.
+    assert sorted(c for c in classes if not rolls_up(c)) == []
+    # The host class rolls up to the canonical machine class (R006.1), and
+    # no declared parent is a class no catalog version declares.
+    assert supers[PACK + "HardwareNode"] == {CORE + "Machine"}
+    parents = {parent for chain in supers.values() for parent in chain}
+    assert CORE + "InfrastructureHost" not in parents
+    assert INFRA + "Host" not in parents
+
+
+@pytest.mark.spec("CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R006.2")
+def test_the_system_uuid_is_read_from_the_platform(monkeypatch, tmp_path) -> None:
+    """The key is read where the platform keeps it; an unreadable one is None."""
+    from systems_manager import systems_manager as module
+
+    manager = module.AptManager(silent=True)
+    source = tmp_path / "product_uuid"
+    source.write_text(SYSTEM_UUID.upper() + "\n")
+    monkeypatch.setattr(module, "_SYSTEM_UUID_FILE", source)
+    monkeypatch.setattr("platform.system", lambda: "Linux")
+    assert manager.get_system_uuid() == SYSTEM_UUID.upper()
+    source.unlink()
+    assert manager.get_system_uuid() is None
+
+    monkeypatch.setattr("platform.system", lambda: "Windows")
+    ran: list[Any] = []
+
+    def run(command, **_kwargs):
+        ran.append(module._validated_command_argv(command))
+        return {"success": True, "stdout": SYSTEM_UUID + "\r\n"}
+
+    monkeypatch.setattr(manager, "run_command", run)
+    assert manager.get_system_uuid() == SYSTEM_UUID
+    assert "Win32_ComputerSystemProduct" in ran[0][-1]
+    # The statistics tool is a plain read and does not carry the hardware key.
+    assert "system_uuid" not in manager.get_hardware_statistics()

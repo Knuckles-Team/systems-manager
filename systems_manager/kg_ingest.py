@@ -336,14 +336,16 @@ async def ingest_host_inventory(
     # the privacy rule of this file holds: it links the node to the engine's
     # machine-key anchor and is never stored as a property. A refused key
     # (malformed, placeholder, empty) skips the link; the record is written.
-    # The anchor derivation lives in the engine wheel; a wheel that does not
-    # export it yet leaves the link unbuilt rather than failing the ingest.
+    # The engine derives the anchor. An engine release without that function
+    # leaves the link out, with a warning, and the record is still written.
     system_uuid = hw_info.get("system_uuid")
     if isinstance(system_uuid, str) and system_uuid.strip():
         try:
             link = observes_machine(host_id, "uuid", system_uuid)
-        except (MachineKeyRefused, AttributeError):
-            pass
+        except MachineKeyRefused as refused:
+            logger.info("The machine key is refused: %s", refused.reason)
+        except AttributeError:
+            logger.warning("This engine release derives no machine key; link skipped")
         else:
             relationships.append(
                 {
