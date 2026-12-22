@@ -16,4 +16,4 @@ This repository has no local spec yet.
 
 - [Connector identity](connector-identity/spec.md) — the connector's fleet name and identity bindings.
 - [Connector content](connector-content/spec.md) — packaged skills, prompts and ontology served by the connector.
-- [Computer use](computer-use/spec.md) — the target-machine action surface: observations with state ids, the stale-observation refusal, effects and approval markers, per-operating-system rows and the measurement rows.
+- [Computer use](computer-use/spec.md) — the target-machine action surface: observations with state ids, the stale-observation refusal, consent, the visible sign and human takeover, effects and approval markers, per-operating-system rows and the measurement rows.

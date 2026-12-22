@@ -197,7 +197,11 @@ None. The constitution check passed.
 - `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003`: an MCP client calls `sm_service_operations` (systems_manager/mcp_server.py:752), which calls `manage_service` and `query_system_logs` of `systems_manager/os_provider.py` (systems_manager/os_provider.py:102).
 - `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004`: process start runs `systems_manager/mcp_server.py`, which calls `register_workspace_tool(server, WorkspaceReader(root=..))` when `SYSTEMS_MANAGER_WORKSPACE_ROOT` is set.
 - `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005`: the ontology loader reads `systems_manager/ontology/` at server start; the engine imports the served pack and finds no redeclared core term.
+- `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R019`: `fleet.call` reaches `sm_system_operations` with the method `provision_preflight`, which calls `collect_preflight` of `systems_manager/preflight.py` (new).
+- `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R020`: `fleet.call` reaches `sm_power_operations` (new), which calls `require_approval` and then `wake_host` of `systems_manager/power.py` (new).
+- `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R021`: `fleet.call` reaches `sm_cluster_agent_operations` (new), which calls `require_approval` and then `join_agent` of `systems_manager/cluster_agent.py` (new).
 
 ## Cross-repo seams
 
 - `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R006.1` consumes the observer helper of `SCION-CENTRALIZED-CAPABILITIES-R057.1`. Contract: `contracts/machine-observer.md`.
+- `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R021` consumes `CONN-OPENBAO-MCP-DATA-PLATFORM-OPERATIONS-R001.2` and is consumed by a row of arbora that lands next. Contract: [contracts/cluster-agent.md](contracts/cluster-agent.md).

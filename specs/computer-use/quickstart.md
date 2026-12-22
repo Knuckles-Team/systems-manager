@@ -2,7 +2,7 @@
 
 The shortest path that shows the feature working, on an isolated disposable target:
 
-1. Open a session on the target through the connector's existing session transport.
+1. Set the host class to `disposable`, then open a session with `cu_session_open`. A host with the default class refuses `COMPUTER_USE_DISABLED`.
 2. Call an observation tool. The response carries one typed observation and one state id.
 3. Call an action tool carrying that state id. The action executes on the target and returns the post-action observation.
 4. Call an action tool carrying the same state id again. The call refuses with `STALE_OBSERVATION`; the first action turned the id stale.

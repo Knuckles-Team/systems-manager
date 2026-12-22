@@ -10,12 +10,13 @@
 ## Grounding
 
 - The connector entry point: pyproject.toml:32 declares the `scion_sdk.connector` entry point `systems-manager-mcp`; systems_manager/__init__.py:11 builds the `Connector` object with the extra registration.
-- The registration path: systems_manager/mcp_server.py:599 `register_connector_tools` registers every tool on the SDK-built server; the family's tools register through it.
-- The served read-only annotation pattern: systems_manager/mcp_server.py:509 serves `readOnlyHint: True` with `destructiveHint: False`.
-- The served destructive annotation pattern: systems_manager/mcp_server.py:805 serves `readOnlyHint: False` with `destructiveHint: True`.
+- The registration path: systems_manager/mcp_server.py:643 `register_connector_tools` registers every tool on the SDK-built server; the family's tools register through it.
+- The served read-only annotation pattern: systems_manager/mcp_server.py:542 serves `readOnlyHint: True` with `destructiveHint: False`.
+- The served destructive annotation pattern: systems_manager/mcp_server.py:850 serves `readOnlyHint: False` with `destructiveHint: True`.
 - The test binding pattern: tests/test_default_content_surfaces.py:15 binds a test to a row with `pytest.mark.spec`.
 - The existing families: specs/connector-content/requirements.md and specs/connector-identity/requirements.md own packaged content and fleet identity; CONN-SYSTEMS-MANAGER-CONNECTOR-IDENTITY-R001 is the fleet identity row; neither owns target-machine behaviour.
-- The cross-repository index: no computer-use row of meristem, arbora or medulla is indexed yet; the serving rows CONN-SYSTEMS-MANAGER-COMPUTER-USE-R001, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R002 and CONN-SYSTEMS-MANAGER-COMPUTER-USE-R003 provide the seams, and the sibling rows land as contracts once they are indexed.
+- The sibling rows are MERISTEM-RUN-R022 (loop), ARBORA-FLEET-R140 and ARBORA-IDENTITY-R660 (door and approval), MEDULLA-COMPUTER-USE-R001 (evidence) and SCION-COMPUTER-USE-R001 (shared session contract).
+- The one approval path of this connector is `require_approval` in systems_manager/confirmation.py:26; the one effect table is `DESTRUCTIVE_TOOLS` in systems_manager/tool_effects.py:25.
 - The measurement rows CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011 and CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012 take their numbers from the Measurements section below, which records the baseline measurement.
 
 ## Measurements
@@ -139,10 +140,10 @@ browser driver only.
 
 - crud: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R002, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R003 (an observation creates and reads a state id; an action consumes it; staleness retires it; nothing else updates or deletes).
 - consumers: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R001, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R004, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R005 (the served tools and their annotations are the consumer surface; the plan-act-check loop, the approval door and the evidence store are sibling rows).
-- config: n/a: the family adds no configuration of its own; the session transport is existing configuration and the terminal limit travels in the call.
+- config: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R013, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R018 (the host class, off by default, and the exclusion list).
 - docs: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R001 (the served tool descriptions carry the observe-act discipline to every caller).
 - observability: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R003, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012 (the refusal reason is the served signal; the measurement rows carry the phase timings; the evidence store is a sibling row).
-- security-privacy: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R005, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R010 (the approval marker gates state changes; the terminal output field is secret-bearing and redacted by default through the shared SDK redaction capability).
+- security-privacy: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R005, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R010, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R013, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R014, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R015, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R016, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R017, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R018.
 - performance: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012.
 - deploy: n/a: the connector deploys as one package; the family adds no deployment of its own.
 - non-goals: n/a: the plan-act-check loop, the target sandbox lifecycle, the approval state machine and the evidence store are owned by sibling repositories and are named as seams, not rows here.
@@ -150,7 +151,8 @@ browser driver only.
 ## Contradictions
 
 - same-repo: C-1: the state registry keeps per-session state in process memory while the connector scope article forbids a store. Resolution: decided D-6.
-- cross-repo-index: none found: the cross-repository id index holds no computer-use row of meristem, arbora or medulla yet; the seams are stated by behaviour in plan.md and land as contracts once the sibling rows are indexed.
+- cross-repo-index: C-2: a disposable-target family cannot serve a person's own computer without consent and takeover. Resolution: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R013.
+- same-repo: C-3: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010` declares a read destructive when its payload can carry a secret, and a screen can. Resolution: decided D-7.
 - constitution: none found: every article named in the Constitution Check passes; the secret-bearing rule is stated in the terminal row.
 - ecosystem-boundaries: none found: the loop, the approval door and the evidence recording stay in their owning repositories; this family states the served surface only.
 
@@ -162,6 +164,9 @@ browser driver only.
 - Name the browser driver product in the rows: Rejected: spec text names no third-party product; the rows name the driver by behaviour.
 - Issue state ids that survive session close: Rejected: a target session is disposable; an id outliving its session would outlive the state it describes.
 
+- Reach every screen over a remote-desktop client only. Rejected: a host with this connector needs no second program, and the native path gives an accessibility tree.
+- Approve a whole session once and skip approval for each action. Rejected for a person's or an operator's host: one wrong click there is not reversible. A disposable target runs without a stop for each action, by the policy of the door.
+
 ## Decisions
 
 - D-1: The state registry is in-process memory keyed by session; state ids are opaque fixed-length tokens.
@@ -169,6 +174,9 @@ browser driver only.
 - D-3: The measurement caps are the baseline measurement's p50 and p95 values per phase per surface class, recorded in the Measurements section, every percentile by the nearest-rank method (rank `ceil(p/100 × N)` of the sorted samples, 1-based); the bound tests enforce them by the same rank rule.
 - D-4: Approval gating stays in the owning repository; this family serves the approval marker and the `APPROVAL_REQUIRED` refusal.
 - D-5: The browser surface declares its headless browser driver as a dependency; the rows name it by behaviour only.
+- D-7: An observation stays a read, because the approved and consented `cu_session_open` is the destructive call that opens the screen. An approval for each observation would make the loop unusable and would protect nothing more.
+- D-8: The host's own setting states its class. The caller's word is never enough to treat a person's computer as disposable.
+- D-9: The caps for takeover (100 ms) and stop (250 ms) are the caps of the shared contract.
 - D-6: In-process session memory is not a store: it persists nothing, outlives no session and is no second authority.
 
 ## Review
@@ -179,3 +187,6 @@ browser driver only.
 - R-2: the first draft named the browser driver product in a row; spec text names no third-party product. Closed by: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R009.
 - R-3: the first draft left the decide-phase budget only to the sibling loop's rows; the task files the numeric budget in this family and states the loop as a seam. Closed by: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012.
 - R-4: the first draft of the Measurements section stated percentiles by linear interpolation between order statistics, which is not the ecosystem's one percentile method. Closed by: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012 — the measurement rows state the nearest-rank method and its rank rule and carry the recomputed numbers; every percentile was recomputed from the raw rows kept beside the summary outside the repository, and the act p50 target was re-derived (100 -> 105 ms).
+- R-5: the family let a caller treat any host as disposable. Closed by: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R013.
+- R-6: no row named consent, a visible sign or a takeover. Closed by: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R014, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R015, CONN-SYSTEMS-MANAGER-COMPUTER-USE-R016.
+- R-7: the data model kept the observation payload in the state registry. Closed by: CONN-SYSTEMS-MANAGER-COMPUTER-USE-R018.

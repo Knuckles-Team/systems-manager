@@ -54,6 +54,17 @@ A caller drives each surface through the same observe-act discipline: screen obs
 2. **Given** an open session, **When** a browser navigation or read arrives with a current state id, **Then** the headless browser driver performs it and the result returns as an observation.
 3. **Given** an open session, **When** a terminal command arrives with a current state id, **Then** the command runs on the target and its output returns as an observation.
 
+### User Story 5 - The person at the screen agrees, sees and can stop (Priority: P1)
+
+A person's computer is used only after that person agrees. A sign shows who uses it. The person's own input always wins.
+
+**Acceptance Scenarios**:
+
+1. **Given** an attended host, **When** a session is asked and the person refuses or does not answer, **Then** no session opens and nothing is observed.
+2. **Given** an active session, **When** the person moves the mouse, **Then** agent input stops within 100 ms and stays stopped until the person hands control back.
+3. **Given** an active session, **When** the agent acts on a password field, **Then** the action refuses `SECURE_FIELD`.
+4. **Given** a host with the default setting, **When** any caller asks for a session, **Then** it refuses `COMPUTER_USE_DISABLED`.
+
 ### Edge Cases
 
 - An observation request during a target reboot returns `TARGET_UNAVAILABLE`, never a partial frame.
@@ -61,6 +72,8 @@ A caller drives each surface through the same observe-act discipline: screen obs
 - Two action calls carrying the same state id arrive in the same tick: the first executes, the second is refused with `STALE_OBSERVATION` because the first action changed the state.
 - A screenshot whose encode fails returns `OBSERVATION_FAILED`; no state id is issued for a failed observation.
 - A terminal command that exceeds its time limit is stopped by the connector and reported as a timed-out observation, not as a successful one.
+- A person logs in at an unattended host during a session: the host becomes attended, the session ends, and a new request asks that person.
+- The connector restarts in the middle of an action: the session is gone, held keys are released, and old state ids refuse.
 
 ## Requirements
 
@@ -72,6 +85,10 @@ Rows: [requirements.md](requirements.md). Each row names its bound test in [test
 - **FR-004**: per-operating-system rows state their backend and refusal behaviour. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R006`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R007`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R008`.
 - **FR-005**: the served surfaces are screen, keyboard and mouse, browser and terminal. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R002`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R003`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R009`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R010`.
 - **FR-006**: per-phase latency targets are numeric, taken from the baseline measurement. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012`.
+- **FR-007**: A session needs the host's own class, an approval and consent. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R013`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R014`.
+- **FR-008**: A session is visible, short and single, and the person's input and stop always win. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R015`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R016`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R017`.
+- **FR-009**: Screen content stays in the call, and secure fields are refused. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R018`.
+- **FR-010**: A host states what it can do and what runs on it, and the served provider passes the shared suite. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R019`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R020`.
 
 ## Success Criteria
 
@@ -79,12 +96,16 @@ Rows: [requirements.md](requirements.md). Each row names its bound test in [test
 - **SC-002**: every state-changing tool is served destructive with the approval marker; no state-changing tool is served read-only. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R004`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R005`.
 - **SC-003**: each operating system row answers the same call shape inside its own budget. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R006`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R007`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R008`.
 - **SC-004**: the p50 and p95 latency of each phase (observe, decide, act, verify), computed by the nearest-rank method (the value at rank `ceil(p/100 × N)` of the sorted samples, 1-based), stays at or below the numeric target of its measurement row. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012`.
+- **SC-005**: Over the shared suite, 0 observations and 0 actions happen without consent, after a takeover or after the end. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R013`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R014`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R016`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R017`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R020`.
+- **SC-006**: 0 log lines, files, audit events or errors hold the marker text of the scripted screen. Rows: `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R018`.
 
 ## Assumptions
 
 - The target machine is reached over the session transport this connector already serves; no new transport is added.
 - The browser surface declares its headless browser driver as a dependency; the rows name the driver's behaviour, not a product.
 - Approval gating is served through the existing approval state machine in the owning repository; this spec states the marker and the refusal only.
+- Another connector can offer a screen over a remote-desktop client. It uses the same shared session contract, so an agent sees one set of tools, codes and rules.
+- A host is `off` until its operator sets a class.
 - The baseline measurement of the sibling lane is the source of every number in the measurement rows.
 
 ## Traceability
@@ -97,10 +118,16 @@ Rows: [requirements.md](requirements.md). Each row names its bound test in [test
 | FR-004 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R006`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R007`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R008` |
 | FR-005 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R002`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R003`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R009`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R010` |
 | FR-006 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012` |
+| FR-007 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R013`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R014` |
+| FR-008 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R015`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R016`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R017` |
+| FR-009 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R018` |
+| FR-010 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R019`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R020` |
 | SC-001 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R002`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R003` |
 | SC-002 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R004`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R005` |
 | SC-003 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R006`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R007`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R008` |
 | SC-004 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R011`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R012` |
+| SC-005 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R013`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R014`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R016`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R017`, `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R020` |
+| SC-006 | `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R018` |
 
 ## Cross-connector use cases
 
@@ -140,6 +167,6 @@ Connectors considered for this capability, and why none fits:
 - This repository's `connector-content` family: it owns the packaged skill, prompt and ontology content of this connector. It states no target-machine observation, state id or action behaviour. Not a fit.
 - This repository's `connector-identity` family: it owns the fleet identity and the host record of this connector. It states no input injection or observation. Not a fit.
 - A served browser surface exists in the ecosystem as a connector of its own; it serves one browser to a caller, not a target machine under an observe-act discipline with state ids. Not a fit for the target-machine action surface.
-- The voice and screen control family on an unmerged branch of this repository (local screen capture and input injection on the host machine): it acts on the host running the connector, not on an isolated disposable target machine, and it owns no state id or staleness refusal. Not a fit; the two families stay separate and this spec cites no row of it.
+- A voice front end that wants to see or act on the screen of its own host uses this family. It adds no second capture and no second input path.
 
 No existing spec owns operating a target machine, so this family is new.

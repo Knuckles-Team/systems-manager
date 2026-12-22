@@ -59,6 +59,31 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 
 1. **Given** the `` connector built from the default branch, **When** `tests/test_ontology_extends_core.py::test_pack_declares_no_core_term` runs, **Then** the served Turtle declares none of the listed core terms.
 
+### User Story 6 - A host states what it can carry (Priority: P1)
+
+The operator adds software to a host only when the host has the capacity, the runtime and the free ports for it.
+
+**Acceptance Scenarios**:
+
+1. **Given** a host with two runtimes and one busy port, **When** the preflight runs, **Then** the report states both runtimes and the busy port.
+
+### User Story 7 - A sleeping host comes back (Priority: P2)
+
+The operator reaches a computer that sleeps, with no visit to it.
+
+**Acceptance Scenarios**:
+
+1. **Given** a sleeping host and a powered peer on its segment, **When** the operator approves the wake, **Then** the result is `awake` or states that no answer was seen.
+
+### User Story 8 - A host joins a cluster and leaves no token behind (Priority: P1)
+
+An approved run lets the host join. The token is on the disk only while the agent starts.
+
+**Acceptance Scenarios**:
+
+1. **Given** a host with the agent package, **When** the join ends, **Then** the agent runs and the token file is gone.
+2. **Given** a host with an agent config of another origin, **When** a join is asked, **Then** it refuses `AGENT_CONFIG_PRESENT` and changes nothing.
+
 ### Edge Cases
 
 - The vendor service is unreachable or rejects the credential: the connector returns the SDK typed error and never a partial result.
@@ -71,6 +96,9 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - **FR-003**: Prove service lifecycle parity across Linux, Windows and macOS. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003`.
 - **FR-004**: Register the workspace reader. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004`.
 - **FR-005**: The pack extends only the core ontology. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005`.
+- **FR-006**: A host preflight read states what a host can carry. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R019`.
+- **FR-007**: A sleeping host is woken from a peer on its segment. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R020`.
+- **FR-008**: The host starts and stops its cluster agent with a referenced token. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R021`.
 
 ## Success Criteria
 
@@ -79,6 +107,9 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 - **SC-003**: Test: `tests/test_service_parity_served.py::test_service_lifecycle_parity_by_platform` (L3) with a recorded command runner per platform. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003`.
 - **SC-004**: Test: `tests/test_workspace_tool_served.py::test_tool_reads_root_and_refuses_traversal` (L3). Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004`.
 - **SC-005**: The served Turtle declares none of the listed core terms. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005`.
+- **SC-006**: `tests/test_provision_preflight.py` (planned) reports capacity, runtimes and busy ports for a fake host and refuses an unreachable one. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R019`.
+- **SC-007**: 0 results report a wake that the connector did not see. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R020`.
+- **SC-008**: 0 token files are left after a join or a failed join. Rows: `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R021`.
 
 ## Assumptions
 
@@ -94,11 +125,16 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 | FR-003 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003` | plan.md Production caller chain | T-003 | systems_manager/mcp_server.py::sm_service_operations |
 | FR-004 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004` | plan.md Production caller chain | T-004 | tests/test_workspace_tool_served.py::test_tool_reads_root_and_refuses_traversal |
 | FR-005 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005` | plan.md Production caller chain | T-005 | tests/test_ontology_extends_core.py::test_pack_declares_no_core_term |
+| FR-006 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R019` | plan.md Production caller chain | T-006 | [test-spec.md](test-spec.md) |
+| FR-007 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R020` | plan.md Production caller chain | T-007 | [test-spec.md](test-spec.md) |
+| FR-008 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R021` | plan.md Production caller chain | T-008 | [test-spec.md](test-spec.md) |
 
 ## Overlap check
 
 - `portainer-agent` and `container-manager-mcp` manage containers and clusters. They do not manage the packages, services or files of a host.
 - `ansible-tower-mcp` runs playbooks on many hosts. It holds no live telemetry of one host.
+- `tunnel-manager` owns the access to a host over SSH and the file transfer. It wakes no host.
+- `container-manager-mcp` opens and closes a cluster join (`CONN-CONTAINER-MANAGER-MCP-R038`). It starts no service of the operating system, so the cluster agent of the host starts here.
 - None of them can answer for the host itself, so this connector stays separate and joins them through the machine key.
 
 ## Cross-connector use cases
