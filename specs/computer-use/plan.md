@@ -89,7 +89,7 @@ The observation call and the action call share one shape: an observation returns
 - **Dependency direction.** Every new import points toward code that changes less: the tools import the dispatchers, the dispatchers import the backend interface, the backends import the operating system APIs. The connector imports scion-sdk for the served surface; scion-sdk does not import this connector.
 - **Interface depth.** One new abstraction: the backend interface (planned `systems_manager/computer_use/backends/__init__.py`), with its two call sites: the observation dispatcher (planned `systems_manager/computer_use/observations.py`) and the action dispatcher (planned `systems_manager/computer_use/actions.py`). The state registry is concrete code with one call site per dispatcher and no abstraction of its own.
 - **Special cases.** The locked-desktop case is treated uniformly: every backend answers `TARGET_UNAVAILABLE` through the same check, so no branch patches one operating system. A failed observation issues no state id, so the staleness rule has no partial case.
-- **State.** The state id lifecycle is an explicit state machine with named states, events and legal transitions; see `## State machine: state-id` in [data-model.md](data-model.md). It is never a flag or a nullable timestamp. The session uses the machine of a row of scion-sdk that lands next; this connector defines no second one.
+- **State.** The state id lifecycle is an explicit state machine with named states, events and legal transitions; see `## State machine: state-id` in [data-model.md](data-model.md). It is never a flag or a nullable timestamp. The session uses the machine of `SCION-COMPUTER-USE-R001.2`; this connector defines no second one.
 - **Environment.** The family adds no deployment environment of its own; the session transport is existing configuration. Two settings are new: `SYSTEMS_MANAGER_COMPUTER_USE_CLASS` (default `off`) and `SYSTEMS_MANAGER_COMPUTER_USE_EXCLUDE`. The headless browser driver is a declared dependency of the package, not an environment script.
 
 ## Phase 2: Task approach
@@ -114,4 +114,5 @@ Entry point: the `systems-manager-mcp` console script and the `scion_sdk.connect
 
 ## Cross-repo seams
 
+- `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R013` to `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R017` consume the shared session contract `SCION-COMPUTER-USE-R001.1`. Contract: [contracts/computer-use-session.md](contracts/computer-use-session.md).
 - `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R002` and `CONN-SYSTEMS-MANAGER-COMPUTER-USE-R003` serve the plan-act-check loop `MERISTEM-RUN-R022.3` and the door `ARBORA-FLEET-R140.4`. Contract: [contracts/computer-use-target.md](contracts/computer-use-target.md).

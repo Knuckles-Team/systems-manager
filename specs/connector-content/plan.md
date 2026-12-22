@@ -204,4 +204,5 @@ None. The constitution check passed.
 ## Cross-repo seams
 
 - `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R006.1` consumes the observer helper of `SCION-CENTRALIZED-CAPABILITIES-R057.1`. Contract: `contracts/machine-observer.md`.
-- `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R021` consumes `CONN-OPENBAO-MCP-DATA-PLATFORM-OPERATIONS-R001.2` and is consumed by a row of arbora that lands next. Contract: [contracts/cluster-agent.md](contracts/cluster-agent.md).
+- `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R019` provides the host preflight that `ARBORA-DEPLOY-R605.6` consumes. Contract: `contracts/provision-preflight.md`.
+- `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R021` consumes `CONN-OPENBAO-MCP-DATA-PLATFORM-OPERATIONS-R001.2` and is consumed by `ARBORA-DEPLOY-R612.3`. Contract: [contracts/cluster-agent.md](contracts/cluster-agent.md).

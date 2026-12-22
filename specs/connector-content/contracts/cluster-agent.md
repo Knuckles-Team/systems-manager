@@ -1,6 +1,7 @@
 # Seam: the cluster agent of a host
 
 Provider: systems-manager CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R021
+Consumer: arbora ARBORA-DEPLOY-R612.3
 Provider: openbao-mcp CONN-OPENBAO-MCP-DATA-PLATFORM-OPERATIONS-R001.2
 Consumer: systems-manager CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R021
 

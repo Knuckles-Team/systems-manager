@@ -9,6 +9,7 @@ Consumer: arbora ARBORA-FLEET-R140.4
 Provider: systems-manager CONN-SYSTEMS-MANAGER-COMPUTER-USE-R005
 Consumer: arbora ARBORA-FLEET-R140.2
 Provider: systems-manager CONN-SYSTEMS-MANAGER-COMPUTER-USE-R016
+Consumer: meristem MERISTEM-RUN-R022.11
 
 ## Wire shape
 
