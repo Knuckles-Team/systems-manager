@@ -78,6 +78,25 @@ DESTRUCTIVE_TOOLS = frozenset(
 )
 
 
+#: Closed reads whose rows no ontology class describes.
+TOOL_ONLY_READS = frozenset({"list_kernel_modules", "list_services"})
+
+
+def tool_only_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """The same schema, not offered to the graph as a data resource.
+
+    The SDK turns every read whose schema describes keyed records into a data
+    resource, and refuses the connector pack when no ontology class matches.
+    ``allOf`` with one member means the same to a client and keeps the read out
+    of that derivation.
+    """
+    properties = {
+        name: {"allOf": [value]} if value.get("type") == "array" else value
+        for name, value in schema["properties"].items()
+    }
+    return {**schema, "properties": properties}
+
+
 def _tool_components(mcp: Any) -> dict[str, Any]:
     """The served tool components, keyed by their registration key."""
     return {
@@ -99,3 +118,5 @@ def declare_tool_effects(mcp: Any) -> None:
     for component in components.values():
         if str(component.name) in DESTRUCTIVE_TOOLS:
             destructive_operation(component.fn)
+        if str(component.name) in TOOL_ONLY_READS:
+            component.output_schema = tool_only_schema(component.output_schema)

@@ -219,7 +219,7 @@ def register_os_provider_tools(mcp: FastMCP):
         try:
             provider = get_os_provider()
             result = provider.manage_service(service_name, action)
-            return {"success": True, "result": result}
+            return {"success": result["success"], "result": result}
         except Exception:
             await ctx_log(ctx, "Service operation failed", logger=logger, level="error")
             return {"success": False, "error": "Operation failed"}

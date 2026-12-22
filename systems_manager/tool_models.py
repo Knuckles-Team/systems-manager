@@ -308,6 +308,13 @@ class TransportBoundary(TypedDict, total=False):
     ready: bool
 
 
+class HealthStatus(TypedDict):
+    """The liveness of the server process."""
+
+    status: str
+    uptime_seconds: float
+
+
 class ManagementCapabilities(TypedDict, total=False):
     success: bool
     manager: str

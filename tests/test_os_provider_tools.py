@@ -185,14 +185,14 @@ async def test_manage_service():
     ):
         provider = MagicMock()
         mock_get.return_value = provider
-        provider.manage_service.return_value = {"status": "ok"}
+        provider.manage_service.return_value = {"success": True, "stdout": "ok"}
 
         res = await mcp_server.call_tool(
             "manage_service_restart", arguments={"service_name": "nginx"}
         )
         data = parse_mcp_result(res)
         assert data["success"] is True
-        assert data["result"] == {"status": "ok"}
+        assert data["result"] == {"success": True, "stdout": "ok"}
         provider.manage_service.assert_called_once_with("nginx", "restart")
 
 

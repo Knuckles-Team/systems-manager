@@ -79,6 +79,7 @@ _MANAGED_EXECUTABLES = frozenset(
         "git",
         "iptables",
         "journalctl",
+        "launchctl",
         "ln",
         "netsh",
         "netsh.exe",
@@ -173,9 +174,12 @@ _FIXED_POWERSHELL_SCRIPTS = frozenset(
         "Get-NetFirewallRule | Select-Object Name,DisplayName,Enabled,Direction,Action | ConvertTo-Json -Depth 3",
         "Get-WindowsOptionalFeature -Online | ConvertTo-Json -Depth 3",
         "Optimize-Volume -DriveLetter C",
+        "(Get-CimInstance -ClassName Win32_ComputerSystemProduct).UUID",
         r"Remove-Item -Path $env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_*\LocalState\DiagOutputDir\* -Recurse -Force -ErrorAction SilentlyContinue",
     }
 )
+#: Where Linux keeps the hardware key of the machine; only root may read it.
+_SYSTEM_UUID_FILE = Path("/sys/class/dmi/id/product_uuid")
 _MANAGED_SERVICE_NAME_PATTERN = r"[A-Za-z0-9_.@:-]{1,256}"
 _PERMITTED_POWERSHELL_PATTERNS = frozenset(
     {
@@ -2201,6 +2205,55 @@ class NodeManager:
         raise ValueError("Invalid Node.js version selector")
 
 
+def run_managed_command(
+    command: list[str] | tuple[str, ...],
+    elevated: bool = False,
+    *,
+    capture_output: bool = False,
+    env_overrides: dict[str, str] | None = None,
+    timeout_seconds: int | None = None,
+    logger: logging.Logger,
+) -> dict:
+    """Run an allowlisted fixed argv with bounded time and output.
+
+    Shell execution and string commands are intentionally unsupported. On
+    Windows, the hosting service must already run with the required token;
+    this function never constructs an elevation command string.
+    """
+    try:
+        argv = _validated_command_argv(command)
+        operation_argv = list(argv)
+        argv[0] = _resolve_trusted_executable(argv[0])
+        system = platform.system()
+        if elevated and system in {"Linux", "Darwin"}:
+            argv = _elevate_argv(argv)
+        elif elevated and system == "Windows":
+            # The service/process token is the privilege boundary. Never
+            # synthesize Start-Process/PowerShell elevation strings.
+            if not _windows_process_is_admin():
+                return {
+                    "success": False,
+                    "error": "Operation requires a pre-authorized service account",
+                }
+
+        logger.info(
+            "Running managed executable=%s",
+            _managed_executable_name(argv, command, elevated),
+        )
+        process = _spawn_managed_process(argv, env_overrides)
+        readers, stdout_buffer, stderr_buffer = _start_output_readers(process)
+        timeout_seconds = _validated_timeout_seconds(operation_argv, timeout_seconds)
+        run = _await_managed_process(process, readers, timeout_seconds)
+        result = _managed_command_result(
+            run, timeout_seconds, stdout_buffer, stderr_buffer, capture_output
+        )
+        logger.info("Managed command return code=%s", run.returncode)
+        return result
+    except Exception as e:
+        logger.error("Managed command failed type=%s", type(e).__name__)
+        return {"success": False, "error": "Managed command failed"}
+
+
 class SystemsManagerBase(ABC):
     def __init__(self, silent: bool = False):
         self.silent = silent
@@ -2235,46 +2288,15 @@ class SystemsManagerBase(ABC):
         env_overrides: dict[str, str] | None = None,
         timeout_seconds: int | None = None,
     ) -> dict:
-        """Run an allowlisted fixed argv with bounded time and output.
-
-        Shell execution and string commands are intentionally unsupported. On
-        Windows, the hosting service must already run with the required token;
-        this method never constructs an elevation command string.
-        """
-        try:
-            argv = _validated_command_argv(command)
-            operation_argv = list(argv)
-            argv[0] = _resolve_trusted_executable(argv[0])
-            system = platform.system()
-            if elevated and system == "Linux":
-                argv = _elevate_argv(argv)
-            elif elevated and system == "Windows":
-                # The service/process token is the privilege boundary. Never
-                # synthesize Start-Process/PowerShell elevation strings.
-                if not _windows_process_is_admin():
-                    return {
-                        "success": False,
-                        "error": "Operation requires a pre-authorized service account",
-                    }
-
-            self.logger.info(
-                "Running managed executable=%s",
-                _managed_executable_name(argv, command, elevated),
-            )
-            process = _spawn_managed_process(argv, env_overrides)
-            readers, stdout_buffer, stderr_buffer = _start_output_readers(process)
-            timeout_seconds = _validated_timeout_seconds(
-                operation_argv, timeout_seconds
-            )
-            run = _await_managed_process(process, readers, timeout_seconds)
-            result = _managed_command_result(
-                run, timeout_seconds, stdout_buffer, stderr_buffer, capture_output
-            )
-            self.logger.info("Managed command return code=%s", run.returncode)
-            return result
-        except Exception as e:
-            self.log_command(command, error=e)
-            return {"success": False, "error": "Managed command failed"}
+        """Run one managed command; see :func:`run_managed_command`."""
+        return run_managed_command(
+            command,
+            elevated,
+            capture_output=capture_output,
+            env_overrides=env_overrides,
+            timeout_seconds=timeout_seconds,
+            logger=self.logger,
+        )
 
     def reboot(self) -> dict:
         """Reboot the host (the tool layer confirms first)."""
@@ -2402,6 +2424,32 @@ class SystemsManagerBase(ABC):
             "network": psutil.net_io_counters()._asdict(),
         }
 
+    def get_system_uuid(self) -> str | None:
+        """The hardware UUID of this machine, or None when it cannot be read.
+
+        Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R006.2. Only the graph
+        ingestion reads it; no tool returns it.
+        """
+        if platform.system() == "Windows":
+            result = self.run_command(
+                [
+                    "powershell.exe",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-Command",
+                    "(Get-CimInstance -ClassName Win32_ComputerSystemProduct).UUID",
+                ],
+                capture_output=True,
+            )
+            value = (result.get("stdout") or "") if result["success"] else ""
+        else:
+            try:
+                value = _SYSTEM_UUID_FILE.read_text(encoding="ascii")
+            except (OSError, UnicodeDecodeError):
+                self.logger.info("The system UUID is not readable by this process")
+                return None
+        return value.strip() or None
+
     def _linux_services(self) -> dict:
         result = self.run_command(
             [
@@ -2494,56 +2542,26 @@ class SystemsManagerBase(ABC):
         except Exception:
             return {"success": False, "error": "Operation failed"}
 
+    def _service_lifecycle(self, name: str, action: str) -> dict:
+        """Run one lifecycle action through the provider of this platform.
+
+        CONCEPT:SM-OS.deployment.abstracted-os-provider: Abstracted OS Provider
+        Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003
+        """
+        from systems_manager.os_provider import get_os_provider
+
+        return get_os_provider().manage_service(
+            self._validated_service_name(name), action, run=self.run_command
+        )
+
     def start_service(self, name: str) -> dict:
-        name = self._validated_service_name(name)
-        if platform.system() == "Linux":
-            return self.run_command(["systemctl", "start", name], elevated=True)
-        elif platform.system() == "Windows":
-            return self.run_command(
-                [
-                    "powershell.exe",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-Command",
-                    f"Start-Service -Name '{name}'",
-                ],
-                elevated=True,
-            )
-        return {"success": False, "error": f"Unsupported OS: {platform.system()}"}
+        return self._service_lifecycle(name, "start")
 
     def stop_service(self, name: str) -> dict:
-        name = self._validated_service_name(name)
-        if platform.system() == "Linux":
-            return self.run_command(["systemctl", "stop", name], elevated=True)
-        elif platform.system() == "Windows":
-            return self.run_command(
-                [
-                    "powershell.exe",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-Command",
-                    f"Stop-Service -Name '{name}' -Force",
-                ],
-                elevated=True,
-            )
-        return {"success": False, "error": f"Unsupported OS: {platform.system()}"}
+        return self._service_lifecycle(name, "stop")
 
     def restart_service(self, name: str) -> dict:
-        name = self._validated_service_name(name)
-        if platform.system() == "Linux":
-            return self.run_command(["systemctl", "restart", name], elevated=True)
-        elif platform.system() == "Windows":
-            return self.run_command(
-                [
-                    "powershell.exe",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-Command",
-                    f"Restart-Service -Name '{name}' -Force",
-                ],
-                elevated=True,
-            )
-        return {"success": False, "error": f"Unsupported OS: {platform.system()}"}
+        return self._service_lifecycle(name, "restart")
 
     def enable_service(self, name: str) -> dict:
         name = self._validated_service_name(name)
@@ -4323,6 +4341,42 @@ class WindowsManager(SystemsManagerBase):
             "success": result["success"],
             "message": "Windows package cache cleanup completed",
         }
+
+
+class DarwinServiceManager:
+    """The service operations of macOS, where no package manager is managed.
+
+    Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R003
+    """
+
+    def __init__(self) -> None:
+        from systems_manager.os_provider import DarwinProvider
+
+        self._provider = DarwinProvider()
+
+    def list_services(self) -> dict:
+        services = self._provider.list_services()
+        if services and "error" in services[0]:
+            return {"success": False, "error": "Service inventory failed"}
+        return {"success": True, "services": services, "total": len(services)}
+
+    def start_service(self, name: str) -> dict:
+        return self._provider.manage_service(name, "start")
+
+    def stop_service(self, name: str) -> dict:
+        return self._provider.manage_service(name, "stop")
+
+    def restart_service(self, name: str) -> dict:
+        return self._provider.manage_service(name, "restart")
+
+    def enable_service(self, name: str) -> dict:
+        return self._provider.manage_service(name, "enable")
+
+    def disable_service(self, name: str) -> dict:
+        return self._provider.manage_service(name, "disable")
+
+    def get_service_status(self, name: str) -> dict:
+        return self._provider.unsupported_action(name, "status")
 
 
 def detect_and_create_manager(silent: bool | None = False) -> SystemsManagerBase:

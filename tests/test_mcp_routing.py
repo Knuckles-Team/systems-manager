@@ -63,7 +63,10 @@ def assert_result_equals(actual, expected):
 @pytest.mark.asyncio
 async def test_health_check():
     res = await mcp_server.call_tool("health_check")
-    assert getattr(res.content[0], "text", "") == "OK"
+    body = json.loads(res.content[0].text)
+    assert set(body) == {"status", "uptime_seconds"}
+    assert body["status"] == "ok"
+    assert body["uptime_seconds"] >= 0
 
 
 @pytest.mark.asyncio

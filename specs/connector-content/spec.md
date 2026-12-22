@@ -95,6 +95,12 @@ The fleet operator and the engine rely on this behaviour of ``: its pack adds te
 | FR-004 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R004` | plan.md Production caller chain | T-004 | tests/test_workspace_tool_served.py::test_tool_reads_root_and_refuses_traversal |
 | FR-005 | `CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R005` | plan.md Production caller chain | T-005 | tests/test_ontology_extends_core.py::test_pack_declares_no_core_term |
 
+## Overlap check
+
+- `portainer-agent` and `container-manager-mcp` manage containers and clusters. They do not manage the packages, services or files of a host.
+- `ansible-tower-mcp` runs playbooks on many hosts. It holds no live telemetry of one host.
+- None of them can answer for the host itself, so this connector stays separate and joins them through the machine key.
+
 ## Cross-connector use cases
 
 The systems-manager connector's served record classes join with the classes other fleet connectors serve through the identities below. Each competency question joins a class this connector serves with a declared core class the fleet's queries read.

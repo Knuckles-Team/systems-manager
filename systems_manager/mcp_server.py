@@ -3,8 +3,10 @@ import argparse
 import asyncio
 import ipaddress
 import logging
+import platform
 import re
 import sys
+import time
 import warnings
 import weakref
 from collections.abc import Callable
@@ -50,6 +52,7 @@ from systems_manager.os_provider_tools import register_os_provider_tools
 from systems_manager.routed import call_routed
 from systems_manager.storage_tools import register_storage_health_tools
 from systems_manager.systems_manager import (
+    DarwinServiceManager,
     FirewallRuleSpec,
     SystemsManagerBase,
     WindowsManager,
@@ -63,6 +66,7 @@ from systems_manager.tool_models import (
     CAPABILITY_FIELDS,
     MANAGED_ROOT_FIELDS,
     POLICY_FIELDS,
+    HealthStatus,
     ManagementCapabilities,
     pick_fields,
 )
@@ -505,12 +509,31 @@ _ALL_CLASSIFIED_TOOLS = frozenset(
 )
 
 
+#: When this server process loaded its surface.
+_STARTED_AT = time.monotonic()
+
+
+def _service_manager() -> Any:
+    """The manager of the service operations; macOS has these operations only."""
+    if platform.system() == "Darwin":
+        return DarwinServiceManager()
+    return detect_and_create_manager()
+
+
 def register_misc_tools(mcp: FastMCP) -> None:
     """Register non-destructive discovery and readiness tools."""
 
     @mcp.tool(annotations={"title": "Health Check", "readOnlyHint": True})
-    async def health_check() -> str:
-        return "OK"
+    async def health_check() -> HealthStatus:
+        """Report that this server answers, and for how long it has run.
+
+        Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010. The state of the host
+        is in ``sm_system_system_health_check``.
+        """
+        return {
+            "status": "ok",
+            "uptime_seconds": round(time.monotonic() - _STARTED_AT, 3),
+        }
 
     # Row: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
     @mcp.tool(
@@ -1452,7 +1475,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         if isinstance(resolved, dict):
             return resolved
         action = resolved
-        manager = detect_and_create_manager()
+        manager = _service_manager()
         await ctx_log(
             ctx,
             f"sm_service_operations: {action}",
@@ -2938,6 +2961,7 @@ def register_connector_tools(context: RegistrationContext) -> None:
         try:
             os_stats = _as_dict(await run_blocking(manager.get_os_statistics))
             hw_stats = _as_dict(await run_blocking(manager.get_hardware_statistics))
+            system_uuid = await run_blocking(manager.get_system_uuid)
             net = _as_dict(await run_blocking(manager.list_network_interfaces))
             disks = _as_dict(await run_blocking(manager.list_disks))
         except Exception:  # noqa: BLE001 - return a stable content-free failure
@@ -2946,7 +2970,10 @@ def register_connector_tools(context: RegistrationContext) -> None:
         report = {
             "host": None,
             "os": os_stats if isinstance(os_stats, dict) else {},
-            "hardware": hw_stats if isinstance(hw_stats, dict) else {},
+            "hardware": {
+                **(hw_stats if isinstance(hw_stats, dict) else {}),
+                "system_uuid": system_uuid,
+            },
             "interfaces": (
                 (net or {}).get("interfaces") if isinstance(net, dict) else None
             ),

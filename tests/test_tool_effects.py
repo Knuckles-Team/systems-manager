@@ -9,11 +9,14 @@ destructive annotation and the SDK declaration, and for a read served without
 the read-only annotation.
 """
 
+import asyncio
 import json
 import secrets
 from unittest.mock import MagicMock, patch
 
 import pytest
+from fastmcp import Client
+from scion_sdk.connector import build_server
 from scion_sdk.mcp.destructive import is_declared_destructive
 
 from systems_manager.mcp_server import get_mcp_instance
@@ -118,6 +121,7 @@ CLOSED_MODELS = {
     "list_kernel_modules": {"success", "modules", "error"},
     "get_process_details": {"success", "processes", "error"},
     "query_system_logs": {"success", "logs", "error"},
+    "health_check": {"status", "uptime_seconds"},
     "get_management_capabilities": {
         "success",
         "manager",
@@ -346,3 +350,19 @@ async def test_modeled_tools_drop_unknown_upstream_fields(
             pytest.fail(f"{tool_name}: a nested unknown field leaked")
         expected = upstream_row if payload_key == "snapshot" else [upstream_row]
         assert payload == expected
+
+
+# spec: CONN-SYSTEMS-MANAGER-CONNECTOR-CONTENT-R010
+def test_every_data_resource_has_an_ontology_class():
+    """A resource without a class would make the connector pack unbuildable."""
+
+    async def read():
+        server = build_server("systems_manager", command_args=[])[1]
+        async with Client(server) as client:
+            return await client.read_resource("connector://resources")
+
+    document = json.loads(asyncio.run(read())[0].text)
+    unmapped = [
+        item["name"] for item in document["descriptors"] if not item["ontology_class"]
+    ]
+    assert unmapped == []
